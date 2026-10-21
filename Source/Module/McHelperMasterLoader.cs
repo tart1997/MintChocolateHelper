@@ -1,13 +1,47 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Module;
+﻿using ModInteropImportGenerator;
 
-public static class MintChocolateHelperHookLoading
+namespace Celeste.Mod.MintChocolateHelper.Module;
+
+public static class McHelperMasterLoader
 {
     internal static void TryDisableInlining()
     {
-        Utils.LogVerbose("Running TryDisableInlining...");
-        
-        HookUtils.TryDisableInlining(typeof(Platform).GetMethod(nameof(Platform.OnShake), BindingFlags.Public | BindingFlags.Instance));
-        HookUtils.TryDisableInlining(typeof(Player).GetMethod(nameof(Player.DashEnd), BindingFlags.NonPublic | BindingFlags.Instance));
+        Utils.LogDebug("Running TryDisableInlining...");
+
+        Dictionary<Type, (string Name, BindingFlags Flags)> MethodsToUnInline = new() {
+            [typeof(Platform)] = (nameof(Platform.OnShake), BindingFlags.Public | BindingFlags.Instance),
+            [typeof(Player)] = (nameof(Player.DashEnd), BindingFlags.NonPublic | BindingFlags.Instance)
+        };
+
+        foreach ((Type Type, (string MethodName, BindingFlags flags)) in MethodsToUnInline)
+        {
+            Utils.LogVerbose($"TryDisableInlining {Type.FullName}.{MethodName}...");
+            HookUtils.TryDisableInlining(Type.GetMethod(MethodName, flags));
+        }
+    }
+
+    internal static void LoadOptionalDependencies(EverestModuleMetadata[] optionalDependencies)
+    {
+        Utils.LogDebug("Loading Optional Dependencies...");
+
+        foreach (EverestModuleMetadata mod in optionalDependencies.Where(Everest.Loader.DependenciesLoaded))
+        {
+            Utils.LogVerbose($"Loading {mod.Name}...");
+            MintChocolateHelperModule.LoadedOptionalDependencies.Add(mod.Name);
+        }
+    }
+
+    internal static bool ModLoaded(string modName) => MintChocolateHelperModule.LoadedOptionalDependencies.Contains(modName);
+
+    internal static void LoadModInterop()
+    {
+        Utils.LogDebug("Loading ModInterop...");
+
+        foreach (Type type in ReflectionUtils.MintChocolateHelperTypes.Where(type => type.HasAttribute<GenerateImportsAttribute>()))
+        {
+            Utils.LogVerbose($"Loading {type.Name}...");
+            type.GetMethod("Load", BindingFlags.Static | BindingFlags.NonPublic)?.SimpleInvoke();
+        }
     }
 
     internal static void LoadAllHooks()
@@ -25,13 +59,13 @@ public static class MintChocolateHelperHookLoading
         }
     }
 
-    private static readonly Dictionary<(Type, MethodInfo, MethodInfo), string[]> AllCustomCommands = [];
+    private static readonly Dictionary<(Type Type, MethodInfo Load, MethodInfo UnLoad), string[]> AllCustomCommands = [];
     private static readonly Dictionary<MethodInfo, string[]> AllConditionalObjects = [];
 
-    internal static void LoadAllConditionalObjects()
+    internal static void FindAllConditionalObjects()
     {
-        Utils.LogVerbose("Finding Conditional Objects...");
-        
+        Utils.LogDebug("Finding Conditional Objects...");
+
         AllCustomCommands.Clear();
         AllConditionalObjects.Clear();
 
@@ -47,7 +81,7 @@ public static class MintChocolateHelperHookLoading
                     finalCommandStrings.Add(commandString);
                 }
 
-                AllCustomCommands.Add((type, type.GetMethodWith<ConditionalOnLoadAttribute>(), type.GetMethodWith<OnUnloadAttribute>()), [.. finalCommandStrings.Select(x => $"{{{x}}}")]);
+                AllCustomCommands.Add((type, type.GetMethodWithAttribute<ConditionalOnLoadAttribute>(), type.GetMethodWithAttribute<OnUnloadAttribute>()), [.. finalCommandStrings.Select(x => $"{{{x}}}")]);
             }
             else if (type.HasAttribute(out ConditionalEntityAttribute loadAttribute))
             {
@@ -58,7 +92,7 @@ public static class MintChocolateHelperHookLoading
                     dependencies.AddRange(entityAttribute.IDs);
                 }
 
-                AllConditionalObjects.Add(type.GetMethodWith<ConditionalOnLoadAttribute>() ?? throw new InvalidOperationException("Conditional Object Missing Conditional OnLoad Method!"), [.. dependencies]);
+                AllConditionalObjects.Add(type.GetMethodWithAttribute<ConditionalOnLoadAttribute>() ?? throw new InvalidOperationException("Conditional Object Missing Conditional OnLoad Method!"), [.. dependencies]);
             }
         }
     }
@@ -66,7 +100,7 @@ public static class MintChocolateHelperHookLoading
     internal static void InitializeHookLoader()
     {
         Utils.LogDebug("Loading HookLoaders...");
-        
+
         Utils.LogVerbose("Hooking LevelLoader.ctor");
         On.Celeste.LevelLoader.ctor += LevelLoader_ctor;
 
@@ -104,7 +138,7 @@ public static class MintChocolateHelperHookLoading
         CustomDialogCommands.Unload();
         foreach ((Type _, MethodInfo _, MethodInfo unloadMethod) in AllCustomCommands.Keys.Distinct())
         {
-            unloadMethod.SimpleInvoke();
+            unloadMethod?.SimpleInvoke();
         }
 
         LoadCommandHooks();

@@ -5,7 +5,25 @@ public class MintChocolateHelperModule : EverestModule
     internal static string ModName => "Mint Chocolate Helper";
 
     [UsedImplicitly]
-    public static MintChocolateHelperModule Instance {get; set;}
+    public static MintChocolateHelperModule Instance { get; private set; }
+
+    private static readonly EverestModuleMetadata[] OptionalDependencies = [
+        new() {
+            Name = "FemtoHelper",
+            Version = new Version(1, 15, 9)
+        },
+        new() {
+            Name = "FlaglinesAndSuch",
+            Version = new Version(1, 6, 65)
+        },
+        new() {
+            Name = "VivHelper",
+            Version = new Version(1, 14, 10)
+        }
+    ];
+
+    [UsedImplicitly]
+    internal static readonly HashSet<string> LoadedOptionalDependencies = [];
 
     public override Type SettingsType => typeof(MintChocolateHelperModuleSettings);
     public static MintChocolateHelperModuleSettings Settings => (MintChocolateHelperModuleSettings)Instance._Settings;
@@ -28,56 +46,29 @@ public class MintChocolateHelperModule : EverestModule
         #endif
     }
 
-    // OPTIONAL DEPENDENCIES GO HERE
-    internal static bool FemtoHelperLoaded;
-    internal static bool FlaglinesLoaded;
-    internal static bool VivhelperLoaded;
-
     public override void Load()
     {
-        MintChocolateHelperHookLoading.TryDisableInlining();
-
-        Utils.LogVerbose("Loading Optional Dependencies...");
-        #region Optional Dependency Loading
-            EverestModuleMetadata femtoHelper = new() {
-                Name = "FemtoHelper",
-                Version = new Version(1, 15, 9)
-            };
-            FemtoHelperLoaded = Everest.Loader.DependencyLoaded(femtoHelper);
-
-            EverestModuleMetadata FlaglinesAndSuch = new() {
-                Name = "FlaglinesAndSuch",
-                Version = new Version(1, 6, 65)
-            };
-            FlaglinesLoaded = Everest.Loader.DependencyLoaded(FlaglinesAndSuch);
-
-            EverestModuleMetadata VivHelper = new() {
-                Name = "VivHelper",
-                Version = new Version(1, 14, 10)
-            };
-            VivhelperLoaded = Everest.Loader.DependencyLoaded(VivHelper);
-        #endregion
-
-        Utils.LogVerbose("Loading ModInterop...");
-        FrostHelperImports.Load();
-        GravityHelperImports.Load();
+        McHelperMasterLoader.TryDisableInlining();
+        McHelperMasterLoader.LoadOptionalDependencies(OptionalDependencies);
+        McHelperMasterLoader.LoadModInterop();
 
         if (Everest.Flags.IsHeadless)
         {
-            Utils.LogDebug("Celeste Is Headless! Loading All Hooks Unconditionally...");
-            MintChocolateHelperHookLoading.InitializeHookLoader();
-            MintChocolateHelperHookLoading.LoadAllHooks();
+            Utils.LogWarn("Celeste Is Headless! Loading All Hooks Unconditionally...");
+            McHelperMasterLoader.InitializeHookLoader();
+            McHelperMasterLoader.LoadAllHooks();
             return;
         }
 
-        MintChocolateHelperHookLoading.LoadAllConditionalObjects();
-        MintChocolateHelperHookLoading.InitializeHookLoader();
+        McHelperMasterLoader.FindAllConditionalObjects();
+        McHelperMasterLoader.InitializeHookLoader();
     }
 
     public override void Unload()
     {
-        Utils.LogVerbose("Unloading MintChocolateHelper...");
+        Utils.LogDebug("Unloading MintChocolateHelper...");
+        LoadedOptionalDependencies.Clear();
         LifecycleMethods.OnUnload();
-        MintChocolateHelperHookLoading.Unload();
+        McHelperMasterLoader.Unload();
     }
 }

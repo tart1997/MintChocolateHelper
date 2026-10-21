@@ -22,7 +22,7 @@ public static class ReflectionUtils
 
         [CanBeNull]
         [UsedImplicitly]
-        internal MethodInfo GetMethodWith<T>() where T : Attribute => type.GetMethods(All).FirstOrDefault(method => method.GetCustomAttributes<T>().Any());
+        internal MethodInfo GetMethodWithAttribute<T>() where T : Attribute => type.GetMethods(All).FirstOrDefault(method => method.GetCustomAttributes<T>().Any());
     }
 
     extension(MethodInfo method)
@@ -40,13 +40,13 @@ public static class ReflectionUtils
         [UsedImplicitly]
         internal void SimpleInvoke()
         {
-            method.Invoke(null, null);
+            method?.Invoke(null, null);
         }
 
         [UsedImplicitly]
         internal void SimpleInvokeIf(bool condition)
         {
-            if (condition) method.SimpleInvoke();
+            if (condition) method?.SimpleInvoke();
         }
     }
 }
