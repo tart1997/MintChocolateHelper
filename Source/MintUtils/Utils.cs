@@ -122,4 +122,19 @@ internal static class Utils
         Log(LogLevel.Info, $"{typeof(T).Name}: {val}");
         return val;
     }
+
+    [UsedImplicitly]
+    internal static void DisablePlayer()
+    {
+        Player player = SearchUtils.GetPlayer();
+        player?.Active = false;
+        player?.Collidable = false;
+        player?.Visible = false;
+    }
+
+    [UsedImplicitly]
+    internal static float Distance(float a, float b) => Math.Abs(a - b);
+
+    [UsedImplicitly]
+    internal static void Invert(this ref bool b) => b = !b;
 }
