@@ -1,7 +1,7 @@
 ﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 [Tracked]
-[ConditionalEntity]
+[ConditionalObject]
 [CustomEntity("MintChocolateHelper/DebrisTweaksController")]
 public class DebrisTweaksController : Entity
 {
@@ -19,7 +19,6 @@ public class DebrisTweaksController : Entity
     [ConditionalOnLoad]
     internal static void Load()
     {
-        Utils.LogDebug($"Loading {nameof(DebrisTweaksController)} Hooks...");
         On.Celeste.Debris.Init_Vector2_char_bool += DebrisOnInit_Vector2_char_bool;
         On.Celeste.Debris.Update += DebrisOnUpdate;
         IL.Celeste.Debris.Update += DebrisILUpdate;
@@ -35,7 +34,7 @@ public class DebrisTweaksController : Entity
 
     private static Debris DebrisOnInit_Vector2_char_bool(On.Celeste.Debris.orig_Init_Vector2_char_bool orig, Debris self, Vector2 pos, char tileset, bool playSound)
     {
-        DebrisTweaksController DTController = SearchUtils.GetEntity<DebrisTweaksController>();
+        DebrisTweaksController DTController = MSearch.GetEntity<DebrisTweaksController>();
         DynamicData debrisData = DynamicData.For(self);
 
         debrisData.Set("WindAffected", DTController?.WindAffected);
@@ -103,14 +102,12 @@ public class DebrisTweaksController : Entity
         IL_01dd: call valuetype [FNA]Microsoft.Xna.Framework.Color [FNA]Microsoft.Xna.Framework.Color::get_Gray()
         */
 
-        if (cursor.TryGotoNextBestFit(MoveType.Before,
-                static instr => instr.MatchLdarg0(),
-                static instr => instr.MatchLdfld<Debris>("image"),
-                static instr => instr.MatchCall<Color>("get_White"),
-                static instr => instr.MatchCall<Color>("get_Gray")).LogHookOnFailure(il))
-        {
-            return;
-        }
+        cursor.TryGotoNextBestFit(MoveType.Before,
+            static instr => instr.MatchLdarg0(),
+            static instr => instr.MatchLdfld<Debris>("image"),
+            static instr => instr.MatchCall<Color>("get_White"),
+            static instr => instr.MatchCall<Color>("get_Gray")
+        ).ThrowOnFailure(il);
 
         ILLabel replaceColorLerp = cursor.DefineLabel();
 
@@ -125,26 +122,24 @@ public class DebrisTweaksController : Entity
         IL_01f8: stfld valuetype [FNA]Microsoft.Xna.Framework.Color Monocle.GraphicsComponent::Color
         */
 
-        if (cursor.TryGotoNextBestFit(MoveType.After,
-                static instr => instr.MatchLdarg(0),
-                static instr => instr.MatchLdfld<Debris>("alpha"),
-                static instr => instr.MatchCall<Color>("op_Multiply"),
-                static instr => instr.MatchStfld<GraphicsComponent>("Color")).LogHookOnFailure(il))
-        {
-            return;
-        }
+        cursor.TryGotoNextBestFit(MoveType.After,
+            static instr => instr.MatchLdarg(0),
+            static instr => instr.MatchLdfld<Debris>("alpha"),
+            static instr => instr.MatchCall<Color>("op_Multiply"),
+            static instr => instr.MatchStfld<GraphicsComponent>("Color")
+        ).ThrowOnFailure(il);
 
         cursor.MarkLabel(replaceColorLerp);
         cursor.EmitDelegate(ReplaceColorLerp);
     }
 
-    private static bool ShouldReplaceColorLerp() => SearchUtils.GetEntities<DebrisTweaksController>()!.Any(dtc => dtc.AlternateFadeout);
+    private static bool ShouldReplaceColorLerp() => MSearch.GetEntities<DebrisTweaksController>()!.Any(dtc => dtc.AlternateFadeout);
 
     private static void ReplaceColorLerp()
     {
         if (!ShouldReplaceColorLerp()) return;
 
-        foreach (Debris debris in SearchUtils.GetEntities<Debris>(true)!)
+        foreach (Debris debris in MSearch.GetEntities<Debris>(true)!)
         {
             debris?.image.Color = Color.White * (debris.lifeTimer / 1.5f) * debris.alpha;
         }

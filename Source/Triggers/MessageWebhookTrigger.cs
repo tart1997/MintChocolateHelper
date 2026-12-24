@@ -1,4 +1,6 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Triggers;
+﻿using Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
+
+namespace Celeste.Mod.MintChocolateHelper.Triggers;
 
 [UsedImplicitly]
 [CustomEntity("MintChocolateHelper/MessageWebhookTrigger")]
@@ -27,22 +29,19 @@ public class MessageWebhookTrigger : Trigger
 
     private void SendMessage(string webhook, string message, string user, bool txt)
     {
-        if (WebhookIsEncrypted) webhook = Extras.Commands.DecryptWebHook(webhook);
+        if (WebhookIsEncrypted) webhook = Misc.Commands.DecryptWebHook(webhook);
         string payload;
 
         if (user != "")
         {
             if (txt)
             {
-                string v = Dialog.Clean(message);
-                v = v.Replace("{+MADELINE}", SaveData.GetFilename());
-                v = v.Replace("\n", "\\n");
+                string v = Dialog.Clean(message).Replace("{+MADELINE}", SaveData.GetFilename()).Replace("\n", "\\n");
                 payload = "{\"content\": \"" + "<@" + user + "> " + @"\n\n" + v + "\"}";
             }
             else
             {
-                string v = message;
-                v = v.Replace("{+MADELINE}", SaveData.GetFilename());
+                string v = message.Replace("{+MADELINE}", SaveData.GetFilename());
                 payload = "{\"content\": \"" + "<@" + user + "> " + @"\n\n" + v + "\"}";
             }
         }
@@ -50,15 +49,12 @@ public class MessageWebhookTrigger : Trigger
         {
             if (txt)
             {
-                string v = Dialog.Clean(message);
-                v = v.Replace("{+MADELINE}", SaveData.GetFilename());
-                v = v.Replace("\n", "\\n");
+                string v = Dialog.Clean(message).Replace("{+MADELINE}", SaveData.GetFilename()).Replace("\n", "\\n");
                 payload = "{\"content\": \"" + v + "\"}";
             }
             else
             {
-                string v = message;
-                v = v.Replace("{+MADELINE}", SaveData.GetFilename());
+                string v = message.Replace("{+MADELINE}", SaveData.GetFilename());
                 payload = "{\"content\": \"" + v + "\"}";
             }
         }

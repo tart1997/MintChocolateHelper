@@ -4,10 +4,7 @@
 [CustomEntity("MintChocolateHelper/FusionTarget")]
 public class FusionTarget : Entity
 {
-    public FusionTarget(EntityData data, Vector2 offset) : base(data.Position + offset)
-    {
-        Collider = new Hitbox(16f, 16f, -8f, -8f);
-    }
+    public FusionTarget(EntityData data, Vector2 offset) : base(data.Position + offset) => Collider = new Hitbox(16f, 16f, -8f, -8f);
 
     public override void DebugRender(Camera camera)
     {

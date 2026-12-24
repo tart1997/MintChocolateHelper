@@ -1,6 +1,6 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Extras;
+﻿namespace Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
 
-[ConditionalEntity(nameof(SpeedFlipRefill), nameof(SpeedFlipController))]
+[ConditionalObject(nameof(SpeedFlipRefill), nameof(SpeedFlipController))]
 public static class SpeedFlip
 {
     private class InvertJumpTrail : Component
@@ -52,7 +52,6 @@ public static class SpeedFlip
     [ConditionalOnLoad]
     internal static void Load()
     {
-        Utils.LogDebug($"Loading {nameof(SpeedFlip)} Hooks...");
         Everest.Events.Player.OnAfterUpdate += GroundCheck;
         DisableDash_CanDash ??= new Hook(typeof(Player).GetProperty("CanDash", BindingFlags.Public | BindingFlags.Instance)!.GetMethod!, DisableDash);
         On.Celeste.Player.NormalUpdate += SpeedFlipRefillJump;
@@ -69,16 +68,16 @@ public static class SpeedFlip
 
     private static void GroundCheck(Player player)
     {
-        if (SearchUtils.IfNone<SpeedFlipController>()) return;
+        if (MSearch.IfNone<SpeedFlipController>()) return;
         if (player.onGround) MintChocolateHelperModule.Session.SpeedFlipControllerCharges = Math.Max(1, MintChocolateHelperModule.Session.SpeedFlipControllerCharges);
         player.Dashes = MintChocolateHelperModule.Session.SpeedFlipControllerCharges;
     }
 
-    private static bool DisableDash(Func<Player, bool> orig, Player self) => (self.Dead || SearchUtils.IfNone<SpeedFlipController>()) && orig(self);
+    private static bool DisableDash(Func<Player, bool> orig, Player self) => (self.Dead || MSearch.IfNone<SpeedFlipController>()) && orig(self);
 
     private static int SpeedFlipRefillJump(On.Celeste.Player.orig_NormalUpdate orig, Player self)
     {
-        if (SearchUtils.IfNone(out SpeedFlipController speedFlipController) && SearchUtils.IfNone<SpeedFlipRefill>()) return orig(self);
+        if (MSearch.IfNone(out SpeedFlipController speedFlipController) && MSearch.IfNone<SpeedFlipRefill>()) return orig(self);
 
         if (Input.Jump.Pressed && (MintChocolateHelperModule.Session.HasSpeedFlipRefill || MintChocolateHelperModule.Session.SpeedFlipControllerCharges > 0)
                                && !self.OnGround(self.Position, 4) && !self.onGround && !self.WallJumpCheck(3) && !self.WallJumpCheck(-3) && self.jumpGraceTimer <= 0f

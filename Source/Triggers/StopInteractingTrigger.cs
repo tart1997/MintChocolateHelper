@@ -4,15 +4,13 @@
 [CustomEntity("MintChocolateHelper/StopInteractingTrigger")]
 public class StopInteractingTrigger : Trigger
 {
-    public StopInteractingTrigger(EntityData data, Vector2 offset) : base(data, offset)
-    {
-    }
+    public StopInteractingTrigger(EntityData data, Vector2 offset) : base(data, offset) { }
 
     public override void OnEnter(Player player)
     {
         base.OnEnter(player);
 
-        foreach (Lookout lookout in SearchUtils.GetEntities<Lookout>()!)
+        foreach (Lookout lookout in MSearch.GetEntities<Lookout>())
         {
             lookout.StopInteracting();
         }

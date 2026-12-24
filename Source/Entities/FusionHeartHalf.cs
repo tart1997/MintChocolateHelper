@@ -266,7 +266,7 @@ public class FusionHeartHalf : Entity
                 heartBreakerBonusSpeed = Vector2.Zero;
             }
 
-            foreach (FusionHeartHalf half in Scene.GetEntities<FusionHeartHalf>()!)
+            foreach (FusionHeartHalf half in Scene.GetEntities<FusionHeartHalf>())
             {
                 if (!half.rightHalf)
                 {

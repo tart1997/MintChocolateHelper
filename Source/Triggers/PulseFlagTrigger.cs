@@ -23,8 +23,8 @@ public class PulseFlagTrigger : Trigger
 
     private IEnumerator Pulse()
     {
-        Utils.SetFlag(Flag, !Invert);
+        MBasics.SetFlag(Flag, !Invert);
         yield return Frames / 60f;
-        Utils.SetFlag(Flag, Invert);
+        MBasics.SetFlag(Flag, Invert);
     }
 }

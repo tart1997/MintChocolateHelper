@@ -1,7 +1,7 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Extras;
+﻿namespace Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
 
 //ALL CREDITS FOR THIS GO TO SNOWY
-[ConditionalEntity(nameof(HeartBreakerRefill), nameof(SpeedFlipRefill), nameof(JesusRefill))]
+[ConditionalObject(nameof(HeartBreakerRefill), nameof(SpeedFlipRefill), nameof(JesusRefill))]
 public class CustomDashIndicator : Entity
 {
     private struct Indicator
@@ -101,11 +101,7 @@ public class CustomDashIndicator : Entity
     }
 
     [ConditionalOnLoad]
-    internal static void Load()
-    {
-        Utils.LogDebug($"Loading {nameof(CustomDashIndicator)} Hooks...");
-        Everest.Events.Level.OnLoadLevel += LevelOnOnLoadLevel;
-    }
+    internal static void Load() => Everest.Events.Level.OnLoadLevel += LevelOnOnLoadLevel;
 
     [OnUnload]
     internal static void Unload() => Everest.Events.Level.OnLoadLevel -= LevelOnOnLoadLevel;

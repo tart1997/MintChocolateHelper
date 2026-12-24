@@ -1,3 +1,8 @@
+MintChocolateHelper_SettingDescription_HookLazyLoading= Only load Mint Chocolate helper hooks when needed.
+MintChocolateHelper_SettingDescription_ForceUniversalAnimatedTiles= Forces all tile entities using a tileset with defined animated tiles to always render them.
+MintChocolateHelper_SettingDescription_ShowCustomDashIndicators= Whether or not Mint Chocolate helper refills use their custom dash indicators.
+
+
 tart_WorldTrap_3= 3
 tart_WorldTrap_A= A
 tart_WorldTrap_Available= Available

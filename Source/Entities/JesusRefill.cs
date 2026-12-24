@@ -1,7 +1,9 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
+﻿using Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
+
+namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 [Tracked]
-[ConditionalEntity]
+[ConditionalObject]
 [CustomEntity("MintChocolateHelper/JesusRefill")]
 public class JesusRefill : Entity
 {
@@ -162,23 +164,16 @@ public class JesusRefill : Entity
     }
 
     [ConditionalOnLoad]
-    internal static void Load()
-    {
-        Utils.LogDebug($"Loading {nameof(JesusRefill)} Hooks...");
-        On.Celeste.Player.Die += JesusRefillRefillDie;
-    }
+    internal static void Load() => On.Celeste.Player.Die += JesusRefillRefillDie;
 
     [OnUnload]
-    internal static void Unload()
-    {
-        On.Celeste.Player.Die -= JesusRefillRefillDie;
-    }
+    internal static void Unload() => On.Celeste.Player.Die -= JesusRefillRefillDie;
 
     internal static void ResetRefill()
     {
         MintChocolateHelperModule.Session.LastJesusRefill = null;
         MintChocolateHelperModule.Session.PlayerIsPseudoDead = false;
-        Utils.SetFlag(PseudoDeath.PseudoDeathFlag, false);
+        MBasics.SetFlag(PseudoDeath.PseudoDeathFlag, false);
     }
 
     private static PlayerDeadBody JesusRefillRefillDie(On.Celeste.Player.orig_Die orig, Player self, Vector2 direction, bool evenIfInvincible, bool registerDeathInStats)

@@ -1,6 +1,6 @@
 ﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
 
-[ConditionalEntity]
+[ConditionalObject]
 [CustomEntity("MintChocolateHelper/HeartBreakerRefill")]
 public class HeartBreakerRefill : Entity
 {
@@ -178,7 +178,6 @@ public class HeartBreakerRefill : Entity
     [ConditionalOnLoad]
     internal static void Load()
     {
-        Utils.LogDebug($"Loading {nameof(HeartBreakerRefill)} Hooks...");
         On.Celeste.Player.Die += HeartBreakerRefillDie;
         On.Celeste.Player.DashEnd += HeartBreakerDashEnd;
     }
@@ -198,6 +197,7 @@ public class HeartBreakerRefill : Entity
         return orig(self, direction, evenIfInvincible, registerDeathInStats);
     }
 
+    [TryDisableInlining(typeof(Player), nameof(Player.DashEnd), BindingFlags.NonPublic | BindingFlags.Instance)]
     private static void HeartBreakerDashEnd(On.Celeste.Player.orig_DashEnd orig, Player self)
     {
         orig(self);

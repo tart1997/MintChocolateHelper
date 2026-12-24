@@ -4,9 +4,7 @@
 [CustomEntity("MintChocolateHelper/MichealTrigger")]
 public class MichealTrigger : Trigger
 {
-    public MichealTrigger(EntityData data, Vector2 offset) : base(data, offset)
-    {
-    }
+    public MichealTrigger(EntityData data, Vector2 offset) : base(data, offset) { }
 
     public override void OnEnter(Player player)
     {

@@ -52,8 +52,14 @@ public class SnappyStylegroundController : Entity
                 }
                 //Modded
                 default: {
-                    if (McHelperMasterLoader.ModLoaded("FemtoHelper") && isWindPetals(backdrop)) setWindPetals(backdrop);
-                    else if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch") && isCustomGodrays(backdrop)) setCustomGodRays(backdrop);
+                    if (McHelperMasterLoader.ModLoaded("FemtoHelper") && isWindPetals(backdrop))
+                    {
+                        setWindPetals(backdrop);
+                    }
+                    else if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch") && isCustomGodrays(backdrop))
+                    {
+                        setCustomGodRays(backdrop);
+                    }
                     else if (McHelperMasterLoader.ModLoaded("VivHelper") && isVivRain(backdrop)) setVivRain(backdrop);
                     break;
                 }
@@ -80,8 +86,14 @@ public class SnappyStylegroundController : Entity
                 }
                 //Modded
                 default: {
-                    if (McHelperMasterLoader.ModLoaded("FemtoHelper") && isWindPetals(backdrop)) setWindPetals(backdrop);
-                    else if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch") && isCustomGodrays(backdrop)) setCustomGodRays(backdrop);
+                    if (McHelperMasterLoader.ModLoaded("FemtoHelper") && isWindPetals(backdrop))
+                    {
+                        setWindPetals(backdrop);
+                    }
+                    else if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch") && isCustomGodrays(backdrop))
+                    {
+                        setCustomGodRays(backdrop);
+                    }
                     else if (McHelperMasterLoader.ModLoaded("VivHelper") && isVivRain(backdrop)) setVivRain(backdrop);
                     break;
                 }
@@ -90,11 +102,11 @@ public class SnappyStylegroundController : Entity
     }
 
     private static bool isWindPetals(Backdrop backdrop) => backdrop is WindPetals;
-    private static void setWindPetals(Backdrop windPetals) => WindPetalsFade?.SetValue(windPetals, Utils.GetFlag(windPetals.OnlyIfFlag) ? 1 : 0);
+    private static void setWindPetals(Backdrop windPetals) => WindPetalsFade?.SetValue(windPetals, MBasics.GetFlag(windPetals.OnlyIfFlag) ? 1 : 0);
 
     private static bool isCustomGodrays(Backdrop backdrop) => backdrop is CustomGodrays;
-    private static void setCustomGodRays(Backdrop godrays) => CustomGodraysFade?.SetValue(godrays, Utils.GetFlag(godrays.OnlyIfFlag) ? 1 : 0);
+    private static void setCustomGodRays(Backdrop godrays) => CustomGodraysFade?.SetValue(godrays, MBasics.GetFlag(godrays.OnlyIfFlag) ? 1 : 0);
 
     private static bool isVivRain(Backdrop backdrop) => backdrop is CustomRain;
-    private static void setVivRain(Backdrop vivRain) => VivCustomRainFade?.SetValue(vivRain, Utils.GetFlag(vivRain.OnlyIfFlag) ? 1 : 0);
+    private static void setVivRain(Backdrop vivRain) => VivCustomRainFade?.SetValue(vivRain, MBasics.GetFlag(vivRain.OnlyIfFlag) ? 1 : 0);
 }

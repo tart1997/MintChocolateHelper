@@ -1,7 +1,7 @@
 ﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 [Tracked]
-[ConditionalEntity]
+[ConditionalObject]
 [CustomEntity("MintChocolateHelper/ILoveAnimatedTilesController", "MintChocolateHelper/UniversalAnimatedTilesController")]
 public class UniversalAnimatedTilesController : Entity
 {
@@ -12,8 +12,6 @@ public class UniversalAnimatedTilesController : Entity
     [ConditionalOnLoad]
     internal static void Load()
     {
-        Utils.LogDebug($"Loading {nameof(UniversalAnimatedTilesController)} Hooks...");
-
         On.Celeste.Autotiler.Generate += AutotilerOnGenerate;
         IL.Monocle.EntityList.UpdateLists += EntityListOnUpdateLists;
 
@@ -81,6 +79,7 @@ public class UniversalAnimatedTilesController : Entity
         self.Add(animatedTiles);
     }
 
+    [TryDisableInlining(typeof(Platform), nameof(Platform.OnShake), BindingFlags.Public | BindingFlags.Instance)]
     private static void PlatformOnOnShake(On.Celeste.Platform.orig_OnShake orig, Platform self, Vector2 amount)
     {
         orig(self, amount);

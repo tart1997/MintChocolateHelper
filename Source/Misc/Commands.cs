@@ -1,59 +1,59 @@
 ﻿using TextCopy;
 
-namespace Celeste.Mod.MintChocolateHelper.Extras;
+namespace Celeste.Mod.MintChocolateHelper.Misc;
 
 public static class Commands
 {
     #region Encrypt Webhook Setup
-        private static int AlphabetLength;
-        private static readonly Dictionary<char, byte> Encoder = new();
-        private static readonly Dictionary<byte, char> Decoder = new();
+    private static int AlphabetLength;
+    private static readonly Dictionary<char, byte> Encoder = new();
+    private static readonly Dictionary<byte, char> Decoder = new();
 
-        private static void InitializeAlphabet()
+    private static void InitializeAlphabet()
+    {
+        Encoder.Clear();
+        Decoder.Clear();
+
+        byte code = 0;
+        Encoder.Add(' ', code);
+        Decoder.Add(code++, ' ');
+        for (char c = 'a'; c <= 'z'; ++c)
         {
-            Encoder.Clear();
-            Decoder.Clear();
-
-            byte code = 0;
-            Encoder.Add(' ', code);
-            Decoder.Add(code++, ' ');
-            for (char c = 'a'; c <= 'z'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            for (char c = 'A'; c <= 'Z'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            for (char c = '0'; c <= '9'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            for (char c = '!'; c <= '/'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            for (char c = ':'; c <= '@'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            for (char c = '['; c <= '`'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            for (char c = '{'; c <= '~'; ++c)
-            {
-                Encoder.Add(c, code);
-                Decoder.Add(code++, c);
-            }
-            AlphabetLength = Encoder.Count;
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
         }
+        for (char c = 'A'; c <= 'Z'; ++c)
+        {
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
+        }
+        for (char c = '0'; c <= '9'; ++c)
+        {
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
+        }
+        for (char c = '!'; c <= '/'; ++c)
+        {
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
+        }
+        for (char c = ':'; c <= '@'; ++c)
+        {
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
+        }
+        for (char c = '['; c <= '`'; ++c)
+        {
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
+        }
+        for (char c = '{'; c <= '~'; ++c)
+        {
+            Encoder.Add(c, code);
+            Decoder.Add(code++, c);
+        }
+        AlphabetLength = Encoder.Count;
+    }
     #endregion
 
     [UsedImplicitly]
@@ -103,14 +103,14 @@ public static class Commands
         string key = string.Concat(Dialog.Get("APP_OLDLADY_LOCKED").Where(c => Encoder.ContainsKey(c)));
         if (webhook.Length == 0)
         {
-            Utils.LogWarn("broken webhook");
+            MLogging.LogWarn("broken webhook");
             return null;
         }
 
         key = string.Concat(key.Where(c => Encoder.ContainsKey(c)));
         if (key.Length == 0)
         {
-            Utils.LogWarn("broken key");
+            MLogging.LogWarn("broken key");
             return null;
         }
 

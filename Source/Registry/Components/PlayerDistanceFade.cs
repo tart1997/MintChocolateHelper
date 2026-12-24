@@ -51,7 +51,7 @@ public class PlayerDistanceFade : Component
         base.Render();
 
         Decal decal = (Decal)Entity;
-        Player player = SearchUtils.GetPlayer();
+        Player player = MSearch.GetPlayer();
 
         CurrentColor = decal.Color;
 

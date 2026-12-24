@@ -1,7 +1,7 @@
 ﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 [Tracked]
-[ConditionalEntity(nameof(JesusRefill), nameof(CancelDeathTrigger))]
+[ConditionalObject(nameof(JesusRefill), nameof(CancelDeathTrigger))]
 [CustomEntity("MintChocolateHelper/DisableQuickRespawn", "MintChocolateHelper/DisableQuickRespawnController")]
 public class DisableQuickRespawnController : Entity
 {
@@ -17,17 +17,10 @@ public class DisableQuickRespawnController : Entity
     }
 
     [ConditionalOnLoad]
-    internal static void Load()
-    {
-        Utils.LogDebug($"Loading {nameof(DisableQuickRespawnController)} Hooks...");
-        IL.Celeste.PlayerDeadBody.Update += PlayerDeadBodyOnUpdate;
-    }
+    internal static void Load() => IL.Celeste.PlayerDeadBody.Update += PlayerDeadBodyOnUpdate;
 
     [OnUnload]
-    internal static void Unload()
-    {
-        IL.Celeste.PlayerDeadBody.Update -= PlayerDeadBodyOnUpdate;
-    }
+    internal static void Unload() => IL.Celeste.PlayerDeadBody.Update -= PlayerDeadBodyOnUpdate;
 
     private static void PlayerDeadBodyOnUpdate(ILContext il)
     {
@@ -42,19 +35,17 @@ public class DisableQuickRespawnController : Entity
 
         ILLabel anythingYouWant = null;
 
-        if (cursor.TryGotoNextBestFit(MoveType.After,
-                static instr => instr.MatchLdsfld(typeof(Input), "MenuConfirm"),
-                static instr => instr.MatchCallvirt<VirtualButton>("get_Pressed"),
-                instr => instr.MatchBrfalse(out anythingYouWant)).LogHookOnFailure(il))
-        {
-            return;
-        }
+        cursor.TryGotoNextBestFit(MoveType.After,
+            static instr => instr.MatchLdsfld(typeof(Input), "MenuConfirm"),
+            static instr => instr.MatchCallvirt<VirtualButton>("get_Pressed"),
+            instr => instr.MatchBrfalse(out anythingYouWant)
+        ).ThrowOnFailure(il);
 
         cursor.EmitDelegate(DeadBodyCheck);
         cursor.EmitBrtrue(anythingYouWant);
     }
 
-    private static bool DeadBodyCheck() => MintChocolateHelperModule.Session.PseudoDeadDisableQuickRespawn || (SearchUtils.GetEntities<DisableQuickRespawnController>()?.Any(t =>
+    private static bool DeadBodyCheck() => MintChocolateHelperModule.Session.PseudoDeadDisableQuickRespawn || (MSearch.GetEntities<DisableQuickRespawnController>()?.Any(t =>
         string.IsNullOrWhiteSpace(t.DisableFlag)
-        || (t.IsValidExpression ? FrostHelperImports.SafeGetBoolSessionExpressionValue(t.DisableFlagExpression, Utils.GetLevel()?.Session) : Utils.GetLevel().GetFlag(t.DisableFlag))) ?? false);
+        || (t.IsValidExpression ? FrostHelperImports.SafeGetBoolSessionExpressionValue(t.DisableFlagExpression, MBasics.GetLevel()?.Session) : MBasics.GetLevel().GetFlag(t.DisableFlag))) ?? false);
 }

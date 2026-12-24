@@ -15,12 +15,12 @@ internal class ClockHandDecalRegistryHandler : DecalRegistryHandler
     private float TickDelay;
     private string AllowTickFlag;
 
-    private EasingUtils.EasingFunctions easingFunction;
+    private MMath.EasingFunctions easingFunction;
 
     [OnLoad]
     internal static void Load()
     {
-        Utils.LogVerbose($"Adding Decal Registry Handler: {nameof(ClockHandDecalRegistryHandler)}...");
+        MLogging.LogVerbose($"Adding Decal Registry Handler: {nameof(ClockHandDecalRegistryHandler)}...");
         DecalRegistry.AddPropertyHandler<ClockHandDecalRegistryHandler>();
     }
 
@@ -35,7 +35,7 @@ internal class ClockHandDecalRegistryHandler : DecalRegistryHandler
         TickDelay = Get(xml, "delay", 0.1f);
         AllowTickFlag = GetString(xml, "allowTickFlag", "");
 
-        easingFunction = xml.GetEnum("easingFunction", EasingUtils.EasingFunctions.Linear);
+        easingFunction = xml.GetEnum("easingFunction", MMath.EasingFunctions.Linear);
     }
 
     public override void ApplyTo(Decal decal) => decal.Add(new ClockHand(AlwaysUpdate, RandomStart, Backwards, StopNumber, TickSpeed, TickDelay, AllowTickFlag, easingFunction));

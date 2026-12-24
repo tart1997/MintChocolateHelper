@@ -21,10 +21,10 @@ public class ClockHand : Component
     private bool AllowTick;
     private bool FinishedCurrentTick;
 
-    private readonly EasingUtils.Easer TickEasingFunction;
+    private readonly Ease.Easer TickEasingFunction;
 
     public ClockHand(bool alwaysUpdate, bool randomStart, bool backwards,
-        int stopNumber, float tickSpeed, float tickDelay, string allowTickFlag, EasingUtils.EasingFunctions easingFunction) : base(true, true)
+        int stopNumber, float tickSpeed, float tickDelay, string allowTickFlag, MMath.EasingFunctions easingFunction) : base(true, true)
     {
         AlwaysUpdate = alwaysUpdate;
         RandomStart = randomStart;
@@ -44,7 +44,7 @@ public class ClockHand : Component
         AllowTick = false;
         FinishedCurrentTick = false;
 
-        TickEasingFunction = EasingUtils.GlobalEasingFunction(easingFunction);
+        TickEasingFunction = MMath.GlobalEasingFunction(easingFunction);
     }
 
     public override void EntityAwake()
@@ -68,7 +68,7 @@ public class ClockHand : Component
 
     public override void Update()
     {
-        AllowTick = AllowTickFlag == "" || Utils.GetFlag(AllowTickFlag);
+        AllowTick = AllowTickFlag == "" || MBasics.GetFlag(AllowTickFlag);
 
         if (FinishedCurrentTick)
         {

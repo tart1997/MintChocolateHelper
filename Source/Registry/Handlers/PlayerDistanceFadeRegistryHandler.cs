@@ -22,7 +22,7 @@ public class PlayerDistanceFadeRegistryHandler : DecalRegistryHandler
     [OnLoad]
     internal static void Load()
     {
-        Utils.LogVerbose($"Adding Decal Registry Handler: {nameof(PlayerDistanceFadeRegistryHandler)}...");
+        MLogging.LogVerbose($"Adding Decal Registry Handler: {nameof(PlayerDistanceFadeRegistryHandler)}...");
         DecalRegistry.AddPropertyHandler<PlayerDistanceFadeRegistryHandler>();
     }
 

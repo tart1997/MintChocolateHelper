@@ -2,28 +2,9 @@
 
 public class MintChocolateHelperModule : EverestModule
 {
-    internal static string ModName => "Mint Chocolate Helper";
+    internal static readonly string ModName = nameof(MintChocolateHelper).SpacedPascalCase();
 
-    [UsedImplicitly]
     public static MintChocolateHelperModule Instance { get; private set; }
-
-    private static readonly EverestModuleMetadata[] OptionalDependencies = [
-        new() {
-            Name = "FemtoHelper",
-            Version = new Version(1, 15, 9)
-        },
-        new() {
-            Name = "FlaglinesAndSuch",
-            Version = new Version(1, 6, 65)
-        },
-        new() {
-            Name = "VivHelper",
-            Version = new Version(1, 14, 10)
-        }
-    ];
-
-    [UsedImplicitly]
-    internal static readonly HashSet<string> LoadedOptionalDependencies = [];
 
     public override Type SettingsType => typeof(MintChocolateHelperModuleSettings);
     public static MintChocolateHelperModuleSettings Settings => (MintChocolateHelperModuleSettings)Instance._Settings;
@@ -38,35 +19,41 @@ public class MintChocolateHelperModule : EverestModule
     {
         Instance = this;
         #if DEBUG
-            // debug builds use verbose logging
-            Logger.SetLogLevel(ModName, LogLevel.Verbose);
+        Logger.SetLogLevel(ModName, LogLevel.Verbose);
         #else
-            // release builds use info logging to reduce spam in log files
-            Logger.SetLogLevel(nameof(MintChocolateHelperModule), LogLevel.Info);
+        Logger.SetLogLevel(ModName, LogLevel.Info);
         #endif
     }
+
+    internal static readonly HashSet<string> LoadedOptionalDependencies = [];
 
     public override void Load()
     {
         McHelperMasterLoader.TryDisableInlining();
-        McHelperMasterLoader.LoadOptionalDependencies(OptionalDependencies);
+        McHelperMasterLoader.CheckOptionalDependencies();
         McHelperMasterLoader.LoadModInterop();
 
         if (Everest.Flags.IsHeadless)
         {
-            Utils.LogWarn("Celeste Is Headless! Loading All Hooks Unconditionally...");
+            MLogging.LogWarn("Celeste Is Headless! Loading All Hooks Unconditionally...");
             McHelperMasterLoader.InitializeHookLoader();
             McHelperMasterLoader.LoadAllHooks();
             return;
         }
 
-        McHelperMasterLoader.FindAllConditionalObjects();
+        if (!Settings.HookLazyLoading)
+        {
+            MLogging.LogWarn("Hook Lazy Loading is off! Loading All Hooks Unconditionally...");
+            McHelperMasterLoader.LoadAllHooks();
+            return;
+        }
+
         McHelperMasterLoader.InitializeHookLoader();
     }
 
     public override void Unload()
     {
-        Utils.LogDebug("Unloading MintChocolateHelper...");
+        MLogging.LogDebug("Unloading MintChocolateHelper...");
         LoadedOptionalDependencies.Clear();
         LifecycleMethods.OnUnload();
         McHelperMasterLoader.Unload();

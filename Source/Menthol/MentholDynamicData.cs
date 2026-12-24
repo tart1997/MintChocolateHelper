@@ -1,19 +1,15 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.MintUtils;
+﻿namespace Celeste.Mod.MintChocolateHelper.Menthol;
 
-public static class DynamicDataUtils
+[SuppressMessage("ReSharper", "UnusedMember.Global")]
+[SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
+internal static class MDynData
 {
     extension(DynamicData data)
     {
-        [UsedImplicitly]
         internal void SetTrue(string name) => data.Set(name, true);
-
-        [UsedImplicitly]
         internal void SetFalse(string name) => data.Set(name, false);
 
-        [UsedImplicitly]
         internal bool TryGetTrue(string name) => data.TryGet(name, out bool? boolean) && boolean == true;
-
-        [UsedImplicitly]
         internal bool TryGetFalse(string name) => data.TryGet(name, out bool? boolean) && boolean == false;
     }
 }

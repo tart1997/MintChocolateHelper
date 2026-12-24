@@ -1,7 +1,7 @@
 ﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 [Tracked]
-[ConditionalEntity]
+[ConditionalObject]
 [CustomEntity("MintChocolateHelper/SpeedFlipRefill")]
 public class SpeedFlipRefill : Entity
 {
@@ -139,7 +139,7 @@ public class SpeedFlipRefill : Entity
 
     private void OnPlayer(Player player)
     {
-        if (SearchUtils.IfAny(out SpeedFlipController speedFlipController) || !MintChocolateHelperModule.Session.HasSpeedFlipRefill)
+        if (MSearch.IfAny(out SpeedFlipController speedFlipController) || !MintChocolateHelperModule.Session.HasSpeedFlipRefill)
         {
             if (!DisableCollectEffects)
             {
@@ -180,17 +180,10 @@ public class SpeedFlipRefill : Entity
     }
 
     [ConditionalOnLoad]
-    internal static void Load()
-    {
-        Utils.LogDebug($"Loading {nameof(SpeedFlipRefill)} Hooks...");
-        On.Celeste.Player.Die += SpeedFlipRefillDie;
-    }
+    internal static void Load() => On.Celeste.Player.Die += SpeedFlipRefillDie;
 
     [OnUnload]
-    internal static void Unload()
-    {
-        On.Celeste.Player.Die -= SpeedFlipRefillDie;
-    }
+    internal static void Unload() => On.Celeste.Player.Die -= SpeedFlipRefillDie;
 
     internal static void ResetRefill() => MintChocolateHelperModule.Session.LastSpeedFlipRefill = null;
 
