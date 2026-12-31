@@ -4,7 +4,7 @@ public class MintChocolateHelperModule : EverestModule
 {
     internal static readonly string ModName = nameof(MintChocolateHelper).SpacedPascalCase();
 
-    public static MintChocolateHelperModule Instance { get; private set; }
+    public static MintChocolateHelperModule Instance { get; private set; } = null!;
 
     public override Type SettingsType => typeof(MintChocolateHelperModuleSettings);
     public static MintChocolateHelperModuleSettings Settings => (MintChocolateHelperModuleSettings)Instance._Settings;
@@ -26,6 +26,8 @@ public class MintChocolateHelperModule : EverestModule
     }
 
     internal static readonly HashSet<string> LoadedOptionalDependencies = [];
+
+    public override void Initialize() => LifecycleMethods.OnInitialize();
 
     public override void Load()
     {

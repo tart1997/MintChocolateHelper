@@ -1,22 +1,57 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
+﻿using MCSession = Celeste.Mod.MintChocolateHelper.Module.MintChocolateHelperModuleSession;
+using Celeste.Mod.MintChocolateHelper.Triggers;
+
+namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 [ConditionalObject(nameof(JesusRefill), nameof(CancelDeathTrigger))]
-public static class PseudoDeath
+public static class PseudoDeathLogic
 {
-    internal const string PseudoDeathFlag = "MintChocolateHelper_PseudoDead";
+    private static JesusRefill.JesusDash? GetJesusDash() => MSearch.GetPlayer()?.Get<JesusRefill.JesusDash>();
 
-    private static ILHook FakeDeathHook_origDie;
-    private static ILHook ModifyDashSpeed_DashCoroutine;
+    private static CancelDeathTrigger[] ValidCancelDeathTriggers => [
+        .. MSearch.GetEntities<CancelDeathTrigger>().Where(t => t.Flag.EvaluateAsFlagOrExpression(true))
+    ];
+
+    internal static bool PseudoDeadDisableQuickRespawn
+        => (MCSession.JesusRefillStack.TryPeek(out JesusRefill? result) && result.DisableQuickRespawn)
+           || ValidCancelDeathTriggers.Any(t => t.DisableQuickRespawn);
+
+    private static bool PseudoDeadSkipEverestEventOnDie
+        => (MCSession.JesusRefillStack.TryPeek(out JesusRefill? result) && result.SkipEverestEventOnDie)
+           || ValidCancelDeathTriggers.Any(t => t.SkipEverestEventOnDie);
+
+    private static bool PseudoDeadAffectRetries
+        => (MCSession.JesusRefillStack.TryPeek(out JesusRefill? result) && result.AffectRetries)
+           || ValidCancelDeathTriggers.Any(t => t.AffectRetries);
+
+    private static bool PseudoDeadDontRegisterDeathInStats
+        => (MCSession.JesusRefillStack.TryPeek(out JesusRefill? result) && result.DontRegisterDeathInStats)
+           || ValidCancelDeathTriggers.Any(t => t.DontRegisterDeathInStats);
+
+    private static bool PseudoDeadKeepFollowers
+        => (MCSession.JesusRefillStack.TryPeek(out JesusRefill? result) && result.KeepFollowers)
+           || ValidCancelDeathTriggers.Any(t => t.KeepFollowers);
+
+    internal static bool PlayerCanPseudoDie
+        => GetJesusDash()?.ReadyCount > 0 || ValidCancelDeathTriggers.Length != 0;
+
+
+    private static ILHook? FakeDeathHook_origDie;
+    private static ILHook? ModifyDashSpeed_DashCoroutine;
 
     [ConditionalOnLoad]
     internal static void Load()
     {
         IL.Celeste.Player.Die += SilenceEverestEventDie;
-        FakeDeathHook_origDie ??= new ILHook(typeof(Player).GetMethod(nameof(Player.orig_Die), BindingFlags.Public | BindingFlags.Instance)!, PseudoDie);
+        FakeDeathHook_origDie ??=
+            new ILHook(typeof(Player).GetMethod(nameof(Player.orig_Die), BindingFlags.Public | BindingFlags.Instance)!, PseudoDie);
         On.Celeste.Player.Update += Resurrection;
         IL.Celeste.Level.Update += EvenOnRetry;
         On.Celeste.Level.Reload += PanicReset;
-        ModifyDashSpeed_DashCoroutine ??= new ILHook(typeof(Player).GetMethod(nameof(Player.DashCoroutine), BindingFlags.NonPublic | BindingFlags.Instance)!.GetStateMachineTarget()!, ModifyDashSpeed);
+        ModifyDashSpeed_DashCoroutine ??=
+            new ILHook(typeof(Player)
+                .GetMethod(nameof(Player.DashCoroutine), BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetStateMachineTarget()!, ModifyDashSpeed);
     }
 
     [OnUnload]
@@ -32,14 +67,6 @@ public static class PseudoDeath
         ModifyDashSpeed_DashCoroutine = null;
     }
 
-    private static bool PlayerCanPseudoDie() => MintChocolateHelperModule.Session.PlayerCanPseudoDie;
-    private static bool PseudoDeadWithRefill() => MintChocolateHelperModule.Session.PlayerIsPseudoDead && MintChocolateHelperModule.Session.HasJesusRefill;
-    private static bool PseudoDeadDontRegisterDeathInStats() => MintChocolateHelperModule.Session.PseudoDeadDontRegisterDeathInStats;
-    private static bool PseudoDeadKeepFollowers() => MintChocolateHelperModule.Session.PseudoDeadKeepFollowers;
-    private static bool PseudoDeadSkipEverestEventOnDie() => MintChocolateHelperModule.Session.PseudoDeadSkipEverestEventOnDie;
-    private static bool NOTPseudoDeadAffectRetries() => !MintChocolateHelperModule.Session.PseudoDeadAffectRetries;
-
-
     private static void SilenceEverestEventDie(ILContext il)
     {
         ILCursor cursor = new(il);
@@ -50,15 +77,17 @@ public static class PseudoDeath
         IL_0017: brfalse.s IL_0082
         */
 
-        ILLabel Skip = null;
+        ILLabel? Skip = null;
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdloc1(),
             instr => instr.MatchBrfalse(out Skip)
         ).ThrowOnFailure(il);
 
-        cursor.EmitDelegate(PseudoDeadSkipEverestEventOnDie);
-        cursor.EmitBrtrue(Skip);
+        cursor.EmitCall(
+            typeof(PseudoDeathLogic).GetProperty(nameof(PseudoDeadSkipEverestEventOnDie), BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetGetMethod(true)!);
+        cursor.EmitBrtrue(Skip!);
     }
 
     private static void PseudoDie(ILContext il)
@@ -71,15 +100,17 @@ public static class PseudoDeath
         IL_006a: brfalse.s IL_00b6
         */
 
-        ILLabel Skip = null;
+        ILLabel? Skip = null;
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg3(),
             instr => instr.MatchBrfalse(out Skip)
         ).ThrowOnFailure(il);
 
-        cursor.EmitDelegate(PseudoDeadDontRegisterDeathInStats);
-        cursor.EmitBrtrue(Skip);
+        cursor.EmitCall(
+            typeof(PseudoDeathLogic).GetProperty(nameof(PseudoDeadDontRegisterDeathInStats), BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetGetMethod(true)!);
+        cursor.EmitBrtrue(Skip!);
 
 
         /*
@@ -88,7 +119,7 @@ public static class PseudoDeath
         IL_0146: callvirt instance void Celeste.Leader::LoseFollowers()
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<Player>("Leader"),
             static instr => instr.MatchCallvirt<Leader>("LoseFollowers")
@@ -96,10 +127,12 @@ public static class PseudoDeath
 
         ILLabel dontRemoveFollwers = cursor.DefineLabel();
 
-        cursor.EmitDelegate(PseudoDeadKeepFollowers);
+        cursor.EmitCall(
+            typeof(PseudoDeathLogic).GetProperty(nameof(PseudoDeadKeepFollowers), BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetGetMethod(true)!);
         cursor.EmitBrtrue(dontRemoveFollwers);
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<Player>("Leader"),
             static instr => instr.MatchCallvirt<Leader>("LoseFollowers")
@@ -114,7 +147,7 @@ public static class PseudoDeath
         IL_015c: stfld valuetype [FNA]Microsoft.Xna.Framework.Vector2 Celeste.Player::Speed
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchCall<Vector2>("get_Zero"),
             static instr => instr.MatchStfld<Player>("Speed")
@@ -122,7 +155,7 @@ public static class PseudoDeath
 
         cursor.EmitDelegate(StoreSpeed);
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchCall<Vector2>("get_Zero"),
             static instr => instr.MatchStfld<Player>("Speed")
@@ -137,7 +170,7 @@ public static class PseudoDeath
         IL_016f: stfld bool Monocle.Entity::Collidable
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdcI4(0),
             static instr => instr.MatchStfld<Entity>("Collidable")
@@ -153,7 +186,7 @@ public static class PseudoDeath
         IL_01ec: callvirt instance void Monocle.Scene::Remove(class Monocle.Entity)
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchCall<Entity>("get_Scene"),
             static instr => instr.MatchLdarg0(),
@@ -162,10 +195,12 @@ public static class PseudoDeath
 
         ILLabel dontRemovePlayer = cursor.DefineLabel();
 
-        cursor.EmitDelegate(PlayerCanPseudoDie);
+        cursor.EmitCall(
+            typeof(PseudoDeathLogic).GetProperty(nameof(PlayerCanPseudoDie), BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetGetMethod(true)!);
         cursor.EmitBrtrue(dontRemovePlayer);
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchCall<Entity>("get_Scene"),
             static instr => instr.MatchLdarg0(),
@@ -176,41 +211,39 @@ public static class PseudoDeath
         cursor.EmitDelegate(SetPseudoDie);
     }
 
-    private static void StoreSpeed() => MintChocolateHelperModule.Session.LastJesusRefill?.StoredSpeed = MSearch.GetPlayer()?.Speed ?? Vector2.Zero;
+    private static void StoreSpeed()
+    {
+        if (MCSession.JesusRefillStack.TryPeek(out JesusRefill? refill)) refill.StoredSpeed = MSearch.GetPlayer()?.Speed ?? Vector2.Zero;
+    }
+
     private static void SetState() => MSearch.GetPlayer()?.StateMachine.State = 17;
     private static void SetVisible() => MSearch.GetPlayer()?.Visible = false;
 
     private static void SetPseudoDie()
     {
-        if (MintChocolateHelperModule.Session.PlayerCanPseudoDie)
-        {
-            MintChocolateHelperModule.Session.PlayerIsPseudoDead = true;
-            MBasics.SetFlag(PseudoDeathFlag);
-        }
+        if (PlayerCanPseudoDie) MCSession.PlayerIsPseudoDead = true;
     }
 
 
     private static void Resurrection(On.Celeste.Player.orig_Update orig, Player self)
     {
-        if (MintChocolateHelperModule.Session.CancelDeathTriggerTeleportingPlayer
-            || (MintChocolateHelperModule.Session.PlayerIsPseudoDead
-                && MintChocolateHelperModule.Session.HasJesusRefill
-                && (Input.DashPressed || Input.CrouchDashPressed)))
+        if (MCSession.CancelDeathTriggerTeleportingPlayer
+            || (MCSession.PlayerIsPseudoDead && GetJesusDash()?.ReadyCount > 0 && (Input.DashPressed || Input.CrouchDashPressed)))
         {
             Level level = self.SceneAs<Level>();
-            PlayerDeadBody playerDeadBody = level.GetEntity<PlayerDeadBody>(true);
-            JesusRefill lastJesusRefill = MintChocolateHelperModule.Session.LastJesusRefill;
+            PlayerDeadBody? playerDeadBody = level.GetEntity<PlayerDeadBody>(true);
+            JesusRefill lastJesusRefill = MCSession.JesusRefillStack.Peek();
             level.Wipe?.Cancel();
 
-            if (MintChocolateHelperModule.Session.CancelDeathTriggerTeleportingPlayer)
+            if (MCSession.CancelDeathTriggerTeleportingPlayer)
             {
                 if (level.Session.RespawnPoint is { }) self.Position = level.Session.RespawnPoint.Value;
             }
             else
             {
-                if (MintChocolateHelperModule.Session.JesusRefillTeleportToRefill)
+                if (lastJesusRefill is { TeleportToRefill: true })
                 {
-                    self.Position = lastJesusRefill!.Center + new Vector2(0, (int)(self.Height / 2));
+                    self.Position = lastJesusRefill.Center + new Vector2(0, (int)(self.Height / 2));
                 }
                 else
                 {
@@ -223,21 +256,21 @@ public static class PseudoDeath
             playerDeadBody?.sprite.Entity = self;
             playerDeadBody?.light.Entity = self;
             playerDeadBody?.RemoveSelf();
-            if (MintChocolateHelperModule.Session.PseudoDeadAffectRetries) level.RetryPlayerCorpse = null;
+            if (PseudoDeadAffectRetries) level.RetryPlayerCorpse = null;
 
             self.Dead = false;
             self.Depth = 0;
-            self.Speed = MintChocolateHelperModule.Session.StoredSpeed;
+            self.Speed = lastJesusRefill.StoredSpeed;
             self.dashCooldownTimer = 0;
             self.StateMachine.Locked = false;
             self.StateMachine.State = 0;
             self.Collidable = true;
             self.Visible = true;
             self.Scene = Engine.Scene;
-            if (lastJesusRefill is { }) self.UseRefill(false);
+            self.UseRefill(false);
 
             self.Add(new Coroutine(FuckingBullshit(level, self)));
-            if (lastJesusRefill?.oneUse ?? false) lastJesusRefill.RemoveSelf();
+            if (lastJesusRefill.oneUse) lastJesusRefill.RemoveSelf();
         }
 
         orig(self);
@@ -245,16 +278,15 @@ public static class PseudoDeath
 
     private static IEnumerator FuckingBullshit(Level level, Player player)
     {
-        bool temp = MintChocolateHelperModule.Session.CancelDeathTriggerTeleportingPlayer;
-        MintChocolateHelperModule.Session.CancelDeathTriggerTeleportingPlayer = false;
+        bool temp = MCSession.CancelDeathTriggerTeleportingPlayer;
+        MCSession.CancelDeathTriggerTeleportingPlayer = false;
 
         yield return null;
         level.Wipe?.Cancel();
         player.Sprite.Scale.X = 1;
 
-        MintChocolateHelperModule.Session.PlayerIsPseudoDead = false;
-        level.SetFlag(PseudoDeathFlag, false);
-        if (!temp) MintChocolateHelperModule.Session.LastJesusRefill = null;
+        MCSession.PlayerIsPseudoDead = false;
+        if (!temp) MCSession.JesusRefillStack.Pop();
     }
 
     private static void EvenOnRetry(ILContext il)
@@ -263,47 +295,47 @@ public static class PseudoDeath
 
 
         /*
-        IL_0378: ldarg.0
-        IL_0379: ldfld class Celeste.PlayerDeadBody Celeste.Level::RetryPlayerCorpse
-        IL_037e: brtrue.s IL_038b
+        IL_0380: ldarg.0
+        IL_0381: call instance void Monocle.Scene::Update()
+        IL_0386: br IL_0434
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<Level>("RetryPlayerCorpse"),
-            instr => instr.MatchBrtrue(out _)
+            static instr => instr.MatchCall<Scene>("Update"),
+            instr => instr.MatchBr(out _)
         ).ThrowOnFailure(il);
 
-        cursor.Index--;
-
-        ILLabel skip = cursor.DefineLabel();
-
-        cursor.EmitBrfalse(skip);
-        cursor.EmitDelegate(NOTPseudoDeadAffectRetries);
+        ILLabel goBack = cursor.DefineLabel();
+        cursor.MarkLabel(goBack);
 
 
         /*
-        IL_0380: ldarg.0
-        IL_0381: call instance void Monocle.Scene::Update()
+        IL_038b: ldarg.0
+        IL_038c: ldfld class Celeste.PlayerDeadBody Celeste.Level::RetryPlayerCorpse
+        IL_0391: callvirt instance void Monocle.Entity::Update()
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchCall<Scene>("Update"));
+            static instr => instr.MatchLdfld<Level>("RetryPlayerCorpse"),
+            instr => instr.MatchCallvirt<Entity>("Update")
+        ).ThrowOnFailure(il);
 
-        cursor.MarkLabel(skip);
+        cursor.EmitCall(
+            typeof(PseudoDeathLogic).GetProperty(nameof(PseudoDeadAffectRetries), BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetGetMethod(true)!);
+        cursor.EmitBrtrue(goBack);
     }
 
     private static void PanicReset(On.Celeste.Level.orig_Reload orig, Level self)
     {
-        if (MintChocolateHelperModule.Session.LastJesusRefill?.SkipEverestEventOnDie ?? false)
+        if (MCSession.JesusRefillStack.TryPeek(out JesusRefill? refill) && refill.SkipEverestEventOnDie)
         {
             typeof(Everest.Events.Player).GetMethod("Die", BindingFlags.NonPublic | BindingFlags.Static)?.Invoke(null, [self.GetPlayer()]);
         }
-        MintChocolateHelperModule.Session.CancelDeathTriggerTeleportingPlayer = false;
-        JesusRefill.ResetRefill();
-        SpeedFlipRefill.ResetRefill();
-        HeartBreakerRefill.ResetRefill();
+        MCSession.CancelDeathTriggerTeleportingPlayer = false;
+        CustomRefill.ResetAllRefills();
         self.GetPlayer()?.RemoveSelf();
 
         orig(self);
@@ -322,7 +354,7 @@ public static class PseudoDeath
         IL_00d5: ldloc.3
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdloc1(),
             static instr => instr.MatchLdflda<Player>("beforeDashSpeed"),
             static instr => instr.MatchLdfld<Vector2>("X"),
@@ -332,7 +364,7 @@ public static class PseudoDeath
 
         ILLabel redirectable = cursor.DefineLabel();
 
-        cursor.EmitDelegate(PseudoDeadWithRefill);
+        cursor.EmitDelegate(ShouldRedirect);
         cursor.EmitBrtrue(redirectable);
 
 
@@ -344,7 +376,7 @@ public static class PseudoDeath
         IL_0113: stfld valuetype [FNA]Microsoft.Xna.Framework.Vector2 Celeste.Player::Speed
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdfld<Vector2>("X"),
             static instr => instr.MatchStfld<Vector2>("X"),
             static instr => instr.MatchLdloc1(),
@@ -357,28 +389,31 @@ public static class PseudoDeath
         cursor.EmitDelegate(Redirect);
     }
 
+    private static bool ShouldRedirect() => MCSession.PlayerIsPseudoDead && GetJesusDash()?.ReadyCount > 0;
+
     private static void Redirect(Vector2 speed)
     {
-        if (!PseudoDeadWithRefill()) return;
-        Player player = MSearch.GetPlayer();
+        if (!ShouldRedirect()) return;
+        Player player = MSearch.GetPlayer()!;
+        JesusRefill lastJesusRefill = MCSession.JesusRefillStack.Peek();
 
-        if (!MintChocolateHelperModule.Session.JesusRefillStoreSpeed)
+        if (lastJesusRefill is not { StoreSpeed: true })
         {
-            player?.Speed = speed.SafeNormalize(240f);
+            player.Speed = speed.SafeNormalize(240f);
             return;
         }
 
-        if (MintChocolateHelperModule.Session.JesusRefillRedirectable)
+        if (lastJesusRefill is { Redirectable: true })
         {
-            if (Math.Abs(player!.beforeDashSpeed.X) > Math.Abs(speed.X))
+            if (Math.Abs(player.beforeDashSpeed.X) > Math.Abs(speed.X))
             {
                 speed.X = Math.Abs(player.beforeDashSpeed.X) * Math.Sign(speed.X);
             }
-            player.Speed = speed.SafeNormalize(Math.Max(240f, MintChocolateHelperModule.Session.StoredSpeed.Length()));
+            player.Speed = speed.SafeNormalize(Math.Max(240f, lastJesusRefill.StoredSpeed.Length()));
         }
         else
         {
-            if (Math.Sign(player!.beforeDashSpeed.X) == Math.Sign(speed.X) && Math.Abs(player.beforeDashSpeed.X) > Math.Abs(speed.X))
+            if (Math.Sign(player.beforeDashSpeed.X) == Math.Sign(speed.X) && Math.Abs(player.beforeDashSpeed.X) > Math.Abs(speed.X))
             {
                 speed.X = player.beforeDashSpeed.X;
             }

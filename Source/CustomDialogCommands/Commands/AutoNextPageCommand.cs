@@ -1,4 +1,4 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands.Commands;
+﻿namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands;
 
 public class AutoNextPageCommand : CustomCommand
 {
@@ -41,9 +41,9 @@ public class AutoNextPageCommand : CustomCommand
         IL_0006: brtrue.s IL_002c
         */
 
-        ILLabel label = null;
+        ILLabel? label = null;
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<Textbox>("autoPressContinue"),
             instr => instr.MatchBrtrue(out label)
@@ -51,7 +51,7 @@ public class AutoNextPageCommand : CustomCommand
 
         cursor.EmitLdarg0();
         cursor.EmitDelegate(AutoNext);
-        cursor.EmitBrtrue(label);
+        cursor.EmitBrtrue(label!);
     }
 
     private static bool AutoNext(Textbox textbox) => AutoNextPage && textbox.waitingForInput;

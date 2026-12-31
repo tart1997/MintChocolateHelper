@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 
-namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands.Commands;
+namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands;
 
 public class BetterAnchorCommand : CustomCommand
 {
@@ -22,7 +22,7 @@ public class BetterAnchorCommand : CustomCommand
         {
             if (Params.Length != 2) yield return null;
 
-            Textbox textbox = MSearch.GetEntity<Textbox>(true);
+            Textbox? textbox = MSearch.GetEntity<Textbox>(true);
             while (!Silent && textbox?.ease != 0f)
             {
                 yield return null;

@@ -4,7 +4,6 @@
 [CustomEntity("MintChocolateHelper/CancelDeathTrigger")]
 public class CancelDeathTrigger : Trigger
 {
-    private readonly int Delay;
     internal readonly bool DisableQuickRespawn;
     internal readonly bool SkipEverestEventOnDie;
     internal readonly bool AffectRetries;
@@ -12,8 +11,7 @@ public class CancelDeathTrigger : Trigger
     internal readonly bool KeepFollowers;
 
     internal readonly string Flag;
-    internal readonly object FlagExpression;
-    internal readonly bool IsValidExpression;
+    private readonly int Delay;
 
     public CancelDeathTrigger(EntityData data, Vector2 offset) : base(data, offset)
     {
@@ -25,19 +23,18 @@ public class CancelDeathTrigger : Trigger
         KeepFollowers = data.Bool("keepFollowers");
 
         Flag = data.Attr("flag");
-        if (FrostHelperImports.SafeTryCreateSessionExpression(Flag, out FlagExpression)) IsValidExpression = true;
     }
 
     public override void OnEnter(Player player)
     {
         base.OnEnter(player);
-        if (MintChocolateHelperModule.Session.PlayerIsPseudoDead) Add(new Coroutine(Unkill(Delay)));
+        if (MintChocolateHelperModuleSession.PlayerIsPseudoDead) Add(new Coroutine(Unkill(Delay)));
     }
 
     private static IEnumerator Unkill(int delay)
     {
         yield return delay / 60f;
-        if (!MintChocolateHelperModule.Session.PlayerIsPseudoDead) yield break;
-        MintChocolateHelperModule.Session.CancelDeathTriggerTeleportingPlayer = true;
+        if (!MintChocolateHelperModuleSession.PlayerIsPseudoDead) yield break;
+        MintChocolateHelperModuleSession.CancelDeathTriggerTeleportingPlayer = true;
     }
 }

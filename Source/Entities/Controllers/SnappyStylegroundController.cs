@@ -9,9 +9,9 @@ public class SnappyStylegroundController : Entity
 {
     private readonly string SnapTag;
 
-    private static FieldInfo WindPetalsFade;
-    private static FieldInfo CustomGodraysFade;
-    private static FieldInfo VivCustomRainFade;
+    private static FieldInfo? WindPetalsFade;
+    private static FieldInfo? CustomGodraysFade;
+    private static FieldInfo? VivCustomRainFade;
 
     public SnappyStylegroundController(EntityData data, Vector2 offset) : base(data.Position + offset)
     {
@@ -21,18 +21,27 @@ public class SnappyStylegroundController : Entity
 
     public override void Awake(Scene scene)
     {
-        base.Awake(scene);
+        if (McHelperMasterLoader.ModLoaded("FemtoHelper"))
+        {
+            WindPetalsFade = typeof(WindPetals).GetField("fade", BindingFlags.NonPublic | BindingFlags.Instance);
+        }
 
-        if (McHelperMasterLoader.ModLoaded("FemtoHelper")) WindPetalsFade = typeof(WindPetals).GetField("fade", BindingFlags.NonPublic | BindingFlags.Instance);
-        if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch")) CustomGodraysFade = typeof(CustomGodrays).GetField("fade", BindingFlags.NonPublic | BindingFlags.Instance);
-        if (McHelperMasterLoader.ModLoaded("VivHelper")) VivCustomRainFade = typeof(CustomRain).GetField("visibleFade", BindingFlags.NonPublic | BindingFlags.Instance);
+        if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch"))
+        {
+            CustomGodraysFade = typeof(CustomGodrays).GetField("fade", BindingFlags.NonPublic | BindingFlags.Instance);
+        }
+
+        if (McHelperMasterLoader.ModLoaded("VivHelper"))
+        {
+            VivCustomRainFade = typeof(CustomRain).GetField("visibleFade", BindingFlags.NonPublic | BindingFlags.Instance);
+        }
     }
 
     public override void Update()
     {
         Level level = SceneAs<Level>();
 
-        foreach (Backdrop backdrop in level.Background.Backdrops.Where(backdrop => backdrop.Tags.Contains(SnapTag)))
+        foreach (Backdrop backdrop in level.AllBackdrops.Where(backdrop => backdrop.Tags.Contains(SnapTag)))
         {
             switch (backdrop)
             {
@@ -50,40 +59,7 @@ public class SnappyStylegroundController : Entity
                     }
                     break;
                 }
-                //Modded
-                default: {
-                    if (McHelperMasterLoader.ModLoaded("FemtoHelper") && isWindPetals(backdrop))
-                    {
-                        setWindPetals(backdrop);
-                    }
-                    else if (McHelperMasterLoader.ModLoaded("FlaglinesAndSuch") && isCustomGodrays(backdrop))
-                    {
-                        setCustomGodRays(backdrop);
-                    }
-                    else if (McHelperMasterLoader.ModLoaded("VivHelper") && isVivRain(backdrop)) setVivRain(backdrop);
-                    break;
-                }
-            }
-        }
 
-        foreach (Backdrop backdrop in level.Foreground.Backdrops.Where(backdrop => backdrop.Tags.Contains(SnapTag)))
-        {
-            switch (backdrop)
-            {
-                //Vanilla
-                case Godrays godrays:
-                    godrays.fade = level.GetFlag(godrays.OnlyIfFlag) ? 1 : 0;
-                    break;
-                case Snow snow:
-                    snow.visibleFade = level.GetFlag(snow.OnlyIfFlag) ? 1 : 0;
-                    break;
-                case NorthernLights northernLights: {
-                    foreach (NorthernLights.Strand strand in northernLights.strands)
-                    {
-                        strand.Alpha = 1f;
-                    }
-                    break;
-                }
                 //Modded
                 default: {
                     if (McHelperMasterLoader.ModLoaded("FemtoHelper") && isWindPetals(backdrop))

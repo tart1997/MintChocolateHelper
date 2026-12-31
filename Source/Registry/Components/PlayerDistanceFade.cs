@@ -1,6 +1,4 @@
-﻿using Celeste.Mod.MintChocolateHelper.Registry.Handlers;
-
-namespace Celeste.Mod.MintChocolateHelper.Registry.Components;
+﻿namespace Celeste.Mod.MintChocolateHelper.Registry;
 
 public class PlayerDistanceFade : Component
 {
@@ -51,7 +49,7 @@ public class PlayerDistanceFade : Component
         base.Render();
 
         Decal decal = (Decal)Entity;
-        Player player = MSearch.GetPlayer();
+        Player? player = MSearch.GetPlayer();
 
         CurrentColor = decal.Color;
 

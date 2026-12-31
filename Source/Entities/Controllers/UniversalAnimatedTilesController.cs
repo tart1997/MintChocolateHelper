@@ -5,9 +5,7 @@
 [CustomEntity("MintChocolateHelper/ILoveAnimatedTilesController", "MintChocolateHelper/UniversalAnimatedTilesController")]
 public class UniversalAnimatedTilesController : Entity
 {
-    public UniversalAnimatedTilesController(EntityData data, Vector2 offset) : base(data.Position + offset)
-    {
-    }
+    public UniversalAnimatedTilesController(EntityData data, Vector2 offset) : base(data.Position + offset) { }
 
     [ConditionalOnLoad]
     internal static void Load()
@@ -56,9 +54,9 @@ public class UniversalAnimatedTilesController : Entity
         */
 
         int AwokenEntityLoc = -1;
-        cursor.GotoNext(MoveType.Before, static instr => instr.MatchCallvirt<Entity>("Awake"));
-        cursor.GotoPrev(MoveType.After, instr => instr.MatchLdloc(out AwokenEntityLoc));
-        cursor.GotoNext(MoveType.After, static instr => instr.MatchCallvirt<Entity>("Awake"));
+        cursor.GotoNext(MoveTypes.BeforeMatchAfterLabel, static instr => instr.MatchCallvirt<Entity>("Awake"));
+        cursor.GotoPrev(MoveTypes.AfterMatch, instr => instr.MatchLdloc(out AwokenEntityLoc));
+        cursor.GotoNext(MoveTypes.AfterMatch, static instr => instr.MatchCallvirt<Entity>("Awake"));
 
         cursor.EmitLdloc(AwokenEntityLoc);
         cursor.EmitDelegate(EntityOnAwake);

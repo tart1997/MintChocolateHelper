@@ -15,8 +15,6 @@ public class FlagsOnAwakeController : Entity
 
     public override void Awake(Scene scene)
     {
-        base.Awake(scene);
-
         foreach (string flag in Flags)
         {
             scene.SetFlag(flag, Value);

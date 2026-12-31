@@ -6,7 +6,6 @@
 public class StylegroundsWhilePausedController : Entity
 {
     private readonly string updateTag;
-
     public StylegroundsWhilePausedController(EntityData data, Vector2 offset) : base(data.Position + offset) => updateTag = data.Attr("updateTag");
 
     public override void Awake(Scene scene) => AddTag(Tags.PauseUpdate);
@@ -36,7 +35,7 @@ public class StylegroundsWhilePausedController : Entity
         IL_0035: stfld float32 Celeste.Level::unpauseTimer
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchCall<Engine>("get_RawDeltaTime"),
             static instr => instr.MatchSub(),
             static instr => instr.MatchStfld<Level>("unpauseTimer")
@@ -47,7 +46,7 @@ public class StylegroundsWhilePausedController : Entity
 
     private static void UpdateBackdrops()
     {
-        if (MSearch.IfNone(out StylegroundsWhilePausedController SWPController)) return;
+        if (MSearch.IfNone(out StylegroundsWhilePausedController? SWPController)) return;
         Level level = SWPController.SceneAs<Level>();
 
         foreach (Backdrop backdrop in level.AllBackdrops.Where(backdrop => backdrop.Tags.Contains(SWPController.updateTag)))

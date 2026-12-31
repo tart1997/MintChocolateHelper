@@ -5,9 +5,9 @@
 [CustomEntity("MintChocolateHelper/DebrisTweaksController")]
 public class DebrisTweaksController : Entity
 {
-    private readonly bool AlternateFadeout;
-    private readonly bool WindAffected;
-    private readonly bool PlayerAffected;
+    private static bool AlternateFadeout;
+    private static bool WindAffected;
+    private static bool PlayerAffected;
 
     public DebrisTweaksController(EntityData data, Vector2 offset) : base(data.Position + offset)
     {
@@ -32,15 +32,13 @@ public class DebrisTweaksController : Entity
         IL.Celeste.Debris.Update -= DebrisILUpdate;
     }
 
-    private static Debris DebrisOnInit_Vector2_char_bool(On.Celeste.Debris.orig_Init_Vector2_char_bool orig, Debris self, Vector2 pos, char tileset, bool playSound)
+    private static Debris DebrisOnInit_Vector2_char_bool(On.Celeste.Debris.orig_Init_Vector2_char_bool orig,
+        Debris self, Vector2 pos, char tileset, bool playSound)
     {
-        DebrisTweaksController DTController = MSearch.GetEntity<DebrisTweaksController>();
         DynamicData debrisData = DynamicData.For(self);
-
-        debrisData.Set("WindAffected", DTController?.WindAffected);
         debrisData.Set("WindDisturbance", Vector2.Zero);
-        debrisData.Set("PlayerAffected", DTController?.PlayerAffected);
         debrisData.Set("PlayerDisturbance", Vector2.Zero);
+
         return orig(self, pos, tileset, playSound);
     }
 
@@ -48,20 +46,17 @@ public class DebrisTweaksController : Entity
     {
         orig(debris);
         Level level = debris.SceneAs<Level>();
-
         DynamicData debrisData = DynamicData.For(debris);
-        bool? WindAffected = debrisData.Get<bool?>("WindAffected");
-        bool? PlayerAffected = debrisData.Get<bool?>("PlayerAffected");
-        if (PlayerAffected != true && WindAffected != true) return;
+        if (!PlayerAffected && !WindAffected) return;
 
-        if (WindAffected == true) debrisData.Set("WindDisturbance", level.Wind / 300f);
+        if (WindAffected) debrisData.Set("WindDisturbance", level.Wind / 300f);
 
-        if (PlayerAffected == true)
+        if (PlayerAffected && debris.CollideCheck<Player>())
         {
-            if (debris.CollideCheck<Player>())
+            Player? player = level.GetPlayer();
+            if (player != null)
             {
-                Player player = level.GetPlayer();
-                Vector2 vector = (debris.Position - player!.Center).SafeNormalize(player.Speed.Length() * 0.02f);
+                Vector2 vector = (debris.Position - player.Center).SafeNormalize(player.Speed.Length() * 0.02f);
                 Vector2? playerDisturbance = debrisData.Get<Vector2?>("PlayerDisturbance");
 
                 if (vector.LengthSquared() > playerDisturbance.GetValueOrDefault().LengthSquared()) debrisData.Set("PlayerDisturbance", vector);
@@ -102,7 +97,7 @@ public class DebrisTweaksController : Entity
         IL_01dd: call valuetype [FNA]Microsoft.Xna.Framework.Color [FNA]Microsoft.Xna.Framework.Color::get_Gray()
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<Debris>("image"),
             static instr => instr.MatchCall<Color>("get_White"),
@@ -111,7 +106,7 @@ public class DebrisTweaksController : Entity
 
         ILLabel replaceColorLerp = cursor.DefineLabel();
 
-        cursor.EmitDelegate(ShouldReplaceColorLerp);
+        cursor.EmitLdsfld(typeof(DebrisTweaksController).GetField(nameof(AlternateFadeout), BindingFlags.NonPublic | BindingFlags.Static)!);
         cursor.EmitBrtrue(replaceColorLerp);
 
 
@@ -122,7 +117,7 @@ public class DebrisTweaksController : Entity
         IL_01f8: stfld valuetype [FNA]Microsoft.Xna.Framework.Color Monocle.GraphicsComponent::Color
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg(0),
             static instr => instr.MatchLdfld<Debris>("alpha"),
             static instr => instr.MatchCall<Color>("op_Multiply"),
@@ -133,15 +128,13 @@ public class DebrisTweaksController : Entity
         cursor.EmitDelegate(ReplaceColorLerp);
     }
 
-    private static bool ShouldReplaceColorLerp() => MSearch.GetEntities<DebrisTweaksController>()!.Any(dtc => dtc.AlternateFadeout);
-
     private static void ReplaceColorLerp()
     {
-        if (!ShouldReplaceColorLerp()) return;
+        if (!AlternateFadeout) return;
 
-        foreach (Debris debris in MSearch.GetEntities<Debris>(true)!)
+        foreach (Debris debris in MSearch.GetEntities<Debris>(true))
         {
-            debris?.image.Color = Color.White * (debris.lifeTimer / 1.5f) * debris.alpha;
+            debris.image.Color = Color.White * (debris.lifeTimer / 1.5f) * debris.alpha;
         }
     }
 }

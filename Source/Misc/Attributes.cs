@@ -4,9 +4,9 @@
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 internal class ConditionalObjectAttribute : Attribute
 {
-    internal readonly string[] Dependencies;
+    internal readonly string[] Dependents;
 
-    internal ConditionalObjectAttribute(params string[] dependencies) => Dependencies = dependencies;
+    internal ConditionalObjectAttribute(params string[] dependents) => Dependents = dependents;
 }
 
 [MeansImplicitUse]
@@ -24,5 +24,5 @@ internal class TryDisableInliningAttribute : Attribute
     internal readonly MethodInfo Method;
 
     internal TryDisableInliningAttribute(Type methodType, string methodName, BindingFlags flags)
-        => Method = methodType.GetMethod(methodName, flags);
+        => Method = methodType.GetMethod(methodName, flags) ?? throw new Exception("Missing or Invalid MethodInfo");
 }

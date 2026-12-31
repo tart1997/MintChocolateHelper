@@ -9,13 +9,10 @@ public class WaitUntilTrueTrigger : Trigger
     private readonly float Delay;
     private readonly bool OneUse;
 
-    private List<Trigger> triggers;
+    private List<Trigger> triggers = [];
     private bool Activated;
     private bool Activating;
     private bool Deactivating;
-
-    private readonly object FlagExpression;
-    private readonly bool IsValidExpression;
 
     public WaitUntilTrueTrigger(EntityData data, Vector2 offset) : base(data, offset)
     {
@@ -23,7 +20,6 @@ public class WaitUntilTrueTrigger : Trigger
         Flag = data.Attr("flag");
         Delay = data.Float("delay");
         OneUse = data.Bool("oneUse");
-        if (FrostHelperImports.SafeTryCreateSessionExpression(Flag, out FlagExpression)) IsValidExpression = true;
     }
 
     public override void OnEnter(Player player)
@@ -45,7 +41,7 @@ public class WaitUntilTrueTrigger : Trigger
         if (Scene.GetEntity<Player>() is { } && Activated && OneUse) RemoveSelf();
     }
 
-    private void TryActivate(Player player)
+    private void TryActivate(Player? player)
     {
         if (Activating || (Activated && !Deactivating)) return;
 
@@ -83,20 +79,20 @@ public class WaitUntilTrueTrigger : Trigger
 
     private void CleanTriggers() => triggers.RemoveAll(trigger => trigger.Scene == null);
 
-    private void ActivateTriggers(Player player)
+    private void ActivateTriggers(Player? player)
     {
         DeactivateTriggers(player);
         CleanTriggers();
         Activated = true;
 
-        foreach (Trigger trigger in triggers.Where(trigger => trigger != null))
+        foreach (Trigger trigger in triggers)
         {
             if (trigger.PlayerIsInside) trigger.OnLeave(player);
             trigger.OnEnter(player);
         }
     }
 
-    private void DeactivateTriggers(Player player)
+    private void DeactivateTriggers(Player? player)
     {
         CleanTriggers();
         Activated = false;
@@ -115,7 +111,7 @@ public class WaitUntilTrueTrigger : Trigger
         {
             Dictionary<Trigger, bool> wasCollidable = new();
 
-            foreach (Trigger trig in scene.GetEntities<Trigger>()!)
+            foreach (Trigger trig in scene.GetEntities<Trigger>())
             {
                 wasCollidable.Add(trig, trig.Collidable);
                 trig.Collidable = true;
@@ -123,7 +119,7 @@ public class WaitUntilTrueTrigger : Trigger
 
             Trigger trigger = scene.CollideFirst<Trigger>(node);
 
-            foreach (Trigger trig in scene.GetEntities<Trigger>()!)
+            foreach (Trigger trig in scene.GetEntities<Trigger>())
             {
                 trig.Collidable = wasCollidable[trig];
             }
@@ -142,14 +138,12 @@ public class WaitUntilTrueTrigger : Trigger
 
     private IEnumerator WaitUntilTrue()
     {
-        Level level = SceneAs<Level>();
-
-        while (IsValidExpression ? !FrostHelperImports.SafeGetBoolSessionExpressionValue(FlagExpression, level.Session) : !level.Session.GetFlag(Flag))
+        while (!Flag.EvaluateAsFlagOrExpression())
         {
             yield return null;
         }
 
         triggers = GetTriggers(Scene);
-        TryActivate(Scene.GetEntity<Player>());
+        TryActivate(Scene?.GetEntity<Player>());
     }
 }

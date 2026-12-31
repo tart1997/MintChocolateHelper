@@ -1,6 +1,4 @@
-﻿using Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
-
-namespace Celeste.Mod.MintChocolateHelper.Triggers;
+﻿namespace Celeste.Mod.MintChocolateHelper.Triggers;
 
 [UsedImplicitly]
 [CustomEntity("MintChocolateHelper/MessageWebhookTrigger")]

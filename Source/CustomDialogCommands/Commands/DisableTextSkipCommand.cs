@@ -1,4 +1,4 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands.Commands;
+﻿namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands;
 
 public class DisableTextSkipCommand : CustomCommand
 {
@@ -23,7 +23,7 @@ public class DisableTextSkipCommand : CustomCommand
     }
 
 
-    private static ILHook DisableSkip_SkipDialog;
+    private static ILHook? DisableSkip_SkipDialog;
 
     [ConditionalOnLoad]
     internal static void Load()
@@ -50,15 +50,15 @@ public class DisableTextSkipCommand : CustomCommand
         IL_0032: brfalse IL_009e
         */
 
-        ILLabel label = null;
+        ILLabel? label = null;
 
-        while (cursor.TryGotoNextBestFit(MoveType.After,
+        while (cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdloc1(),
             static instr => instr.MatchLdfld<Textbox>("canSkip"),
             instr => instr.MatchBrfalse(out label)))
         {
             cursor.EmitDelegate(DisableSkip);
-            cursor.EmitBrtrue(label);
+            cursor.EmitBrtrue(label!);
         }
     }
 

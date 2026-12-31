@@ -1,4 +1,4 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Registry.Components;
+﻿namespace Celeste.Mod.MintChocolateHelper.Registry;
 
 public class ClockHand : Component
 {

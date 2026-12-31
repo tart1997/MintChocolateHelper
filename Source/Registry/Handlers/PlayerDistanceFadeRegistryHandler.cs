@@ -1,6 +1,7 @@
-﻿using Celeste.Mod.MintChocolateHelper.Registry.Components;
+﻿using Celeste.Mod.Registry.DecalRegistryHandlers;
+using System.Xml;
 
-namespace Celeste.Mod.MintChocolateHelper.Registry.Handlers;
+namespace Celeste.Mod.MintChocolateHelper.Registry;
 
 public class PlayerDistanceFadeRegistryHandler : DecalRegistryHandler
 {

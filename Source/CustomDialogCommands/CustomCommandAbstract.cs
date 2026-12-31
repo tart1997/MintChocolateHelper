@@ -7,9 +7,8 @@ public abstract class CustomCommand
     protected abstract Dictionary<string, CustomCommandTrigger> GetCommandStrings();
 
     internal static IEnumerable<KeyValuePair<string, CustomCommandTrigger>> GetCommandStringsFromType(Type type) =>
-        type.GetMethod("GetCommandStrings", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SimpleInvoke<IEnumerable<KeyValuePair<string, CustomCommandTrigger>>>
-                (type.GetConstructors().First().Invoke([]));
+        type.GetMethod("GetCommandStrings", BindingFlags.Instance | BindingFlags.NonPublic)
+            .SimpleInvoke<IEnumerable<KeyValuePair<string, CustomCommandTrigger>>>(type.GetConstructors().First().Invoke([]));
 }
 
 public abstract class CustomCommandTrigger : FancyText.Trigger
@@ -26,7 +25,7 @@ public abstract class CustomCommandTrigger : FancyText.Trigger
         Anchor
     }
 
-    public static readonly Dictionary<NodeTypes, FancyText.Node> TypeToNode = new() {
+    public static readonly Dictionary<NodeTypes, FancyText.Node?> TypeToNode = new() {
         [NodeTypes.Self] = null,
         [NodeTypes.Char] = new FancyText.Char(),
         [NodeTypes.Portrait] = new FancyText.Portrait(),

@@ -1,4 +1,4 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
+﻿namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 //ALL CREDITS FOR THIS GO TO SNOWY
 [ConditionalObject(nameof(HeartBreakerRefill), nameof(SpeedFlipRefill), nameof(JesusRefill))]
@@ -7,7 +7,7 @@ public class CustomDashIndicator : Entity
     private struct Indicator
     {
         public MTexture Texture;
-        public Func<bool> Condition;
+        public Func<Player, bool> Condition;
     }
 
     private bool Enabled;
@@ -34,19 +34,19 @@ public class CustomDashIndicator : Entity
     {
         Indicators.Add(new Indicator {
             Texture = GFX.Game["Indicators/MintChocolateHelper/brokenHeart"],
-            Condition = () => MintChocolateHelperModule.Session.HasHeartBreakerDash
+            Condition = player => player.HasRefillEffect<HeartBreakerRefill.HeartBreakerDash>()
         });
 
         Indicators.Add(new Indicator {
             Texture = GFX.Game["Indicators/MintChocolateHelper/doubleArrows"],
-            Condition = () => MintChocolateHelperModule.Session.HasSpeedFlipRefill
-                              && !MintChocolateHelperModule.Session.SpeedFlipRefillDisableCollectEffects
-                              && !(MintChocolateHelperModule.Session.SpeedFlipControllerCharges > 0)
+            Condition = player => player.HasRefillEffect<SpeedFlipRefill.SpeedFlipJump>()
+                                  && MintChocolateHelperModuleSession.SpeedFlipRefillStack.TryPeek(out SpeedFlipRefill? result)
+                                  && !result.DisableCollectEffects
         });
 
         Indicators.Add(new Indicator {
             Texture = GFX.Game["Indicators/MintChocolateHelper/cross"],
-            Condition = () => MintChocolateHelperModule.Session.HasJesusRefill && !MintChocolateHelperModule.Session.PlayerIsPseudoDead
+            Condition = player => player.HasRefillEffect<JesusRefill.JesusDash>()
         });
     }
 
@@ -57,7 +57,7 @@ public class CustomDashIndicator : Entity
         bool isVisible = false;
         if (!SceneAs<Level>().InCutscene)
         {
-            Player entity = Scene.GetPlayer();
+            Player? entity = Scene.GetPlayer();
             if (entity is { Dead: false } && MintChocolateHelperModule.Settings.ShowCustomDashIndicators) isVisible = true;
         }
 
@@ -72,15 +72,13 @@ public class CustomDashIndicator : Entity
     {
         base.Render();
 
-        if (!Enabled) return;
+        Player? player = Scene.GetPlayer();
+        if (!Enabled || player == null) return;
 
-        Indicator[] activeIndicators = [.. Indicators.Where(i => i.Condition())];
+        Indicator[] activeIndicators = [.. Indicators.Where(i => i.Condition(player))];
         if (activeIndicators.Length == 0) return;
 
         Vector2 scale = Vector2.One * (1f + Wiggler.Value * 0.2f);
-
-        Player player = Scene.GetPlayer();
-        if (player == null) return;
 
         const float width = 8f;
         const float spacing = 2f;

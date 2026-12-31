@@ -10,17 +10,17 @@ public static class CustomDialogCommandHooks
         .ToDictionary();
 
 
-    private static ILHook ParseNodes_origAddWord;
-    private static ILHook ReadNodes_RunRoutine;
+    private static ILHook? ParseNodes_origAddWord;
+    private static ILHook? ReadNodes_RunRoutine;
 
     [ConditionalOnLoad]
     internal static void Load()
     {
         IL.Celeste.FancyText.Parse += FancyTextOnParse;
-        IL.Celeste.FancyText.AddNewLine += FancyTextOnAddNewLine;
+        IL.Celeste.FancyText.AddNewLine += FindNodesInAddNewLine;
         ParseNodes_origAddWord ??=
             new ILHook(typeof(FancyText)
-                .GetMethod("orig_AddWord", BindingFlags.NonPublic | BindingFlags.Instance)!, ParseNodesInAddWord);
+                .GetMethod("orig_AddWord", BindingFlags.NonPublic | BindingFlags.Instance)!, FindNodesInAddWord);
 
         On.Celeste.Textbox.RunRoutine += TextboxOnRunRoutine;
         On.Celeste.Textbox.Render += TextboxOnRender;
@@ -34,7 +34,7 @@ public static class CustomDialogCommandHooks
     internal static void Unload()
     {
         IL.Celeste.FancyText.Parse -= FancyTextOnParse;
-        IL.Celeste.FancyText.AddNewLine -= FancyTextOnAddNewLine;
+        IL.Celeste.FancyText.AddNewLine -= FindNodesInAddNewLine;
         ParseNodes_origAddWord?.Dispose();
         ParseNodes_origAddWord = null;
 
@@ -54,7 +54,7 @@ public static class CustomDialogCommandHooks
         IL_02c1: callvirt instance bool [mscorlib]System.String::Equals(string)
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdstr("/>>"),
             static instr => instr.MatchCallvirt<string>("Equals")
         ).ThrowOnFailure(il);
@@ -63,170 +63,62 @@ public static class CustomDialogCommandHooks
         cursor.EmitLdloc(il.Method.Body.Variables[7]);
         cursor.EmitLdloc(il.Method.Body.Variables[8]);
         cursor.EmitDelegate(AddTriggers);
-        cursor.Index = 0;
+        cursor.ResetCursor();
+
+        cursor.FindNode<FancyText.Portrait>(NodeTypes.Portrait);
+        cursor.FindNode<FancyText.Wait>(NodeTypes.Wait);
+        cursor.FindNode<FancyText.Trigger>(NodeTypes.Trigger);
+        cursor.FindNode<FancyText.NewPage>(NodeTypes.NewPage);
+        cursor.FindNode<FancyText.Anchor>(NodeTypes.Anchor);
+    }
+
+    private static void FindNodesInAddNewLine(ILContext il)
+    {
+        ILCursor cursor = new(il);
+
+        cursor.FindNode<FancyText.NewPage>(NodeTypes.NewPage);
+        cursor.FindNode<FancyText.NewLine>(NodeTypes.NewLine);
+    }
+
+    private static void FindNodesInAddWord(ILContext il)
+    {
+        new ILCursor(il).FindNode<FancyText.Char>(NodeTypes.Char);
+    }
 
 
-        /*
-        IL_0376: newobj instance void Celeste.FancyText/Portrait::.ctor()
-        IL_037b: stloc.s 13
-        */
+    /*
+    Finds Every Declaration of a new FancyText.Node and add code that runs every associated ParseAction
+    */
 
-        while (cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchNewobj<FancyText.Portrait>(".ctor"),
-            static instr => instr.MatchStloc(13)))
+    private static void FindNode<T>(this ILCursor cursor, NodeTypes nodeType) where T : FancyText.Node
+    {
+        if (nodeType is NodeTypes.Portrait)
         {
-            cursor.EmitLdarg0();
-            cursor.EmitLdcI4((int)NodeTypes.Portrait);
-            cursor.EmitDelegate(ParseNode);
-            cursor.Index += 2;
+            while (cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
+                static instr => instr.MatchNewobj<FancyText.Portrait>(".ctor"),
+                static instr => instr.MatchStloc(13)))
+            {
+                cursor.EmitLdarg0();
+                cursor.EmitLdcI4((int)nodeType);
+                cursor.EmitDelegate(ParseNode);
+                cursor.Index += 2;
+            }
+
+            cursor.ResetCursor();
+            return;
         }
-        cursor.Index = 0;
 
-
-        /*
-        IL_00dc: ldarg.0
-        IL_00dd: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_00e2: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_00e7: newobj instance void Celeste.FancyText/Wait::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<FancyText>("group"),
             static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.Wait>(".ctor")
-        ).ThrowOnFailure(il);
+            static instr => instr.MatchNewobj<T>(".ctor")
+        ).ThrowOnFailure(cursor.Context);
 
         cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.Wait);
+        cursor.EmitLdcI4((int)nodeType);
         cursor.EmitDelegate(ParseNode);
-        cursor.Index = 0;
-
-
-        /*
-        IL_0676: ldarg.0
-        IL_0677: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_067c: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_0681: newobj instance void Celeste.FancyText/Trigger::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<FancyText>("group"),
-            static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.Trigger>(".ctor")
-        ).ThrowOnFailure(il);
-
-        cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.Trigger);
-        cursor.EmitDelegate(ParseNode);
-        cursor.Index = 0;
-
-
-        /*
-        IL_0231: ldarg.0
-        IL_0232: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_0237: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_023c: newobj instance void Celeste.FancyText/NewPage::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<FancyText>("group"),
-            static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.NewPage>(".ctor")
-        ).ThrowOnFailure(il);
-
-        cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.NewPage);
-        cursor.EmitDelegate(ParseNode);
-        cursor.Index = 0;
-
-
-        /*
-        IL_02fb: ldarg.0
-        IL_02fc: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_0301: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_0306: newobj instance void Celeste.FancyText/Anchor::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<FancyText>("group"),
-            static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.Anchor>(".ctor")
-        ).ThrowOnFailure(il);
-
-        cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.Anchor);
-        cursor.EmitDelegate(ParseNode);
-    }
-
-    private static void FancyTextOnAddNewLine(ILContext il)
-    {
-        ILCursor cursor = new(il);
-
-
-        /*
-        IL_0068: ldarg.0
-        IL_0069: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_006e: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_0073: newobj instance void Celeste.FancyText/NewPage::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<FancyText>("group"),
-            static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.NewPage>(".ctor")
-        ).ThrowOnFailure(il);
-
-        cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.NewPage);
-        cursor.EmitDelegate(ParseNode);
-
-
-        /*
-        IL_007e: ldarg.0
-        IL_007f: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_0084: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_0089: newobj instance void Celeste.FancyText/NewLine::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<FancyText>("group"),
-            static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.NewLine>(".ctor")
-        ).ThrowOnFailure(il);
-
-        cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.NewLine);
-        cursor.EmitDelegate(ParseNode);
-    }
-
-    private static void ParseNodesInAddWord(ILContext il)
-    {
-        ILCursor cursor = new(il);
-
-
-        /*
-        IL_00fb: ldarg.0
-        IL_00fc: ldfld class Celeste.FancyText/Text Celeste.FancyText::group
-        IL_0101: ldfld class [mscorlib]System.Collections.Generic.List`1<class Celeste.FancyText/Node> Celeste.FancyText/Text::Nodes
-        IL_0106: newobj instance void Celeste.FancyText/Char::.ctor()
-        */
-
-        cursor.TryGotoNextBestFit(MoveType.Before,
-            static instr => instr.MatchLdarg0(),
-            static instr => instr.MatchLdfld<FancyText>("group"),
-            static instr => instr.MatchLdfld<FancyText.Text>("Nodes"),
-            static instr => instr.MatchNewobj<FancyText.Char>(".ctor")
-        ).ThrowOnFailure(il);
-
-        cursor.EmitLdarg0();
-        cursor.EmitLdcI4((int)NodeTypes.Char);
-        cursor.EmitDelegate(ParseNode);
+        cursor.ResetCursor();
     }
 
     private static void ParseNode(FancyText text, NodeTypes nodeType)
@@ -312,7 +204,7 @@ public static class CustomDialogCommandHooks
         IL_0086: stfld class Celeste.FancyText/Node Celeste.Textbox/'<RunRoutine>d__67'::'<current>5__4'
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdloc1(),
             static instr => instr.MatchCallvirt<Textbox>("get_Nodes"),

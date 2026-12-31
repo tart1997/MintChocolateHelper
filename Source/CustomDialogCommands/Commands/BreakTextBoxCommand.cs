@@ -1,4 +1,4 @@
-﻿namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands.Commands;
+﻿namespace Celeste.Mod.MintChocolateHelper.CustomDialogCommands;
 
 public class BreakTextBoxCommand : CustomCommand
 {
@@ -68,9 +68,9 @@ public class BreakTextBoxCommand : CustomCommand
         IL_003e: ble.s IL_007e
         */
 
-        ILLabel jumpToNewline = null;
+        ILLabel? jumpToNewline = null;
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<FancyText>("currentLine"),
             static instr => instr.MatchLdarg0(),
@@ -78,12 +78,9 @@ public class BreakTextBoxCommand : CustomCommand
             instr => instr.MatchBle(out jumpToNewline)
         ).ThrowOnFailure(il);
 
-        cursor.EmitLdarg0();
-        cursor.EmitDelegate(ShouldSkipAddNewPage);
-        cursor.EmitBrtrue(jumpToNewline);
+        cursor.EmitLdsfld(typeof(BreakTextBoxCommand).GetField(nameof(DisableLineLimit), BindingFlags.NonPublic | BindingFlags.Static)!);
+        cursor.EmitBrtrue(jumpToNewline!);
     }
-
-    private static bool ShouldSkipAddNewPage(FancyText text) => DisableLineLimit;
 
     private static void JustifyTextDownHook(ILContext il)
     {
@@ -98,7 +95,7 @@ public class BreakTextBoxCommand : CustomCommand
         IL_04f9: call valuetype [FNA]Microsoft.Xna.Framework.Vector2 [FNA]Microsoft.Xna.Framework.Vector2::op_Addition(valuetype [FNA]Microsoft.Xna.Framework.Vector2, valuetype [FNA]Microsoft.Xna.Framework.Vector2)
         */
 
-        cursor.TryGotoNextBestFit(MoveType.Before,
+        cursor.TryGotoNextBestFit(MoveTypes.BeforeMatchAfterLabel,
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchLdfld<Textbox>("text"),
             static instr => instr.MatchLdloc3(),
@@ -108,7 +105,7 @@ public class BreakTextBoxCommand : CustomCommand
 
         ILLabel IfBranchEnd = cursor.DefineLabel();
 
-        cursor.EmitDelegate(TryJustifyTextDown);
+        cursor.EmitLdsfld(typeof(BreakTextBoxCommand).GetField(nameof(JustifyTextDownwards), BindingFlags.NonPublic | BindingFlags.Static)!);
         cursor.EmitBrtrue(IfBranchEnd);
 
 
@@ -120,7 +117,7 @@ public class BreakTextBoxCommand : CustomCommand
         IL_0532: callvirt instance void Celeste.FancyText/Text::Draw(valuetype [FNA]Microsoft.Xna.Framework.Vector2, valuetype [FNA]Microsoft.Xna.Framework.Vector2, valuetype [FNA]Microsoft.Xna.Framework.Vector2, float32, int32, int32)
         */
 
-        cursor.TryGotoNextBestFit(MoveType.After,
+        cursor.TryGotoNextBestFit(MoveTypes.AfterMatch,
             instr => instr.MatchLdloc1(),
             static instr => instr.MatchLdarg0(),
             static instr => instr.MatchCallvirt<Textbox>("get_Start"),
@@ -137,12 +134,10 @@ public class BreakTextBoxCommand : CustomCommand
         cursor.EmitDelegate(JustifyTextDown);
     }
 
-    private static bool TryJustifyTextDown() => JustifyTextDownwards;
-
     private static void JustifyTextDown(float num, float num6, Vector2 vector, Vector2 vector2, Vector2 vector3)
     {
         if (!JustifyTextDownwards) return;
-        Textbox textbox = MSearch.GetEntity<Textbox>(true);
+        Textbox? textbox = MSearch.GetEntity<Textbox>(true);
         if (textbox == null) return;
 
         Vector2 vec9000 = vector + vector2

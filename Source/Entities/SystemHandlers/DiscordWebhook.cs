@@ -1,7 +1,8 @@
 ﻿using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 
-namespace Celeste.Mod.MintChocolateHelper.Entities.SystemHandlers;
+namespace Celeste.Mod.MintChocolateHelper.Entities;
 
 public class DiscordWebhook
 {

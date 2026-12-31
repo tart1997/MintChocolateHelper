@@ -1,4 +1,4 @@
-﻿using TextCopy;
+﻿using System.Text;
 
 namespace Celeste.Mod.MintChocolateHelper.Misc;
 
@@ -60,7 +60,7 @@ public static class Commands
     [Command("EncryptWebHook", "For use with the Message Webhook Trigger\nTakes in a Webhook, Encrypts it, and copies it directly to your Clipboard")]
     internal static void EncryptWebHook(string webhook)
     {
-        if (webhook is null)
+        if (webhook.IsNullOrWhiteSpace())
         {
             Engine.Commands.Log("Emtpy Webhook!");
             return;
@@ -84,7 +84,7 @@ public static class Commands
         }
 
         Engine.Commands.Log($"{ciphertext}\nEncrypted webhook copied to clipboard!");
-        ClipboardService.SetText(ciphertext.ToString());
+        TextInput.SetClipboardText(ciphertext.ToString());
     }
 
     // Okay wise guy.
@@ -95,7 +95,6 @@ public static class Commands
     // But if a major incident happens to mine or anyone else's webhook I will just straight up remove all of it.
     // Behave yourselves.
 
-    [CanBeNull]
     public static string DecryptWebHook(string webhook)
     {
         InitializeAlphabet();
@@ -104,14 +103,14 @@ public static class Commands
         if (webhook.Length == 0)
         {
             MLogging.LogWarn("broken webhook");
-            return null;
+            return null!;
         }
 
         key = string.Concat(key.Where(c => Encoder.ContainsKey(c)));
         if (key.Length == 0)
         {
             MLogging.LogWarn("broken key");
-            return null;
+            return null!;
         }
 
         StringBuilder decrypted = new(webhook.Length);

@@ -1,6 +1,7 @@
-﻿using Celeste.Mod.MintChocolateHelper.Registry.Components;
+﻿using Celeste.Mod.Registry.DecalRegistryHandlers;
+using System.Xml;
 
-namespace Celeste.Mod.MintChocolateHelper.Registry.Handlers;
+namespace Celeste.Mod.MintChocolateHelper.Registry;
 
 internal class ClockHandDecalRegistryHandler : DecalRegistryHandler
 {
@@ -13,7 +14,7 @@ internal class ClockHandDecalRegistryHandler : DecalRegistryHandler
     private int StopNumber;
     private float TickSpeed;
     private float TickDelay;
-    private string AllowTickFlag;
+    private string AllowTickFlag = null!;
 
     private MMath.EasingFunctions easingFunction;
 

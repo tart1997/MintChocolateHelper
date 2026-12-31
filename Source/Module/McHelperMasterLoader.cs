@@ -10,7 +10,7 @@ public static class McHelperMasterLoader
 
         foreach (MethodInfo method in MReflection.McMethodsToUnInline)
         {
-            MLogging.LogVerbose($"UnInlining {method.DeclaringType!.FullName}.{method.Name}...");
+            MLogging.LogVerbose($"UnInlining {method.DeclaringType?.FullName}.{method.Name}...");
             HookUtils.TryDisableInlining(method);
         }
     }
@@ -36,7 +36,7 @@ public static class McHelperMasterLoader
 
         foreach (MethodInfo method in MReflection.McModInteropMethods)
         {
-            MLogging.LogVerbose($"Loading {method.DeclaringType!.Name}...");
+            MLogging.LogVerbose($"Loading {method.DeclaringType?.Name}...");
             method.SimpleInvoke();
         }
     }
@@ -50,7 +50,7 @@ public static class McHelperMasterLoader
         MLogging.LogDebug("Loading All Hooks...");
         foreach (MethodInfo method in MReflection.McAllConditionalLoadMethods)
         {
-            MLogging.LogVerbose($"Loading {method.DeclaringType!.Name} Hooks...");
+            MLogging.LogVerbose($"Loading {method.DeclaringType?.Name} Hooks...");
             method.SimpleInvoke();
         }
     }
@@ -129,7 +129,7 @@ public static class McHelperMasterLoader
         CustomDialogCommandHooks.Load();
         foreach (MethodInfo loadMethod in commandsToLoad)
         {
-            MLogging.LogVerbose($"Loading {loadMethod.DeclaringType!.Name} Hooks...");
+            MLogging.LogVerbose($"Loading {loadMethod.DeclaringType?.Name} Hooks...");
             loadMethod.SimpleInvoke();
         }
     }
@@ -154,14 +154,14 @@ public static class McHelperMasterLoader
 
         if (MintChocolateHelperModule.Settings.ForceUniversalAnimatedTiles)
         {
-            objectsToLoad.Add(typeof(UniversalAnimatedTilesController).GetMethod(nameof(UniversalAnimatedTilesController.Load), BindingFlags.NonPublic | BindingFlags.Static));
+            objectsToLoad.Add(typeof(UniversalAnimatedTilesController).GetMethod(nameof(UniversalAnimatedTilesController.Load), BindingFlags.NonPublic | BindingFlags.Static)!);
         }
 
         if (objectsToLoad.Count == 0) return;
 
         foreach (MethodInfo loadMethod in objectsToLoad)
         {
-            MLogging.LogVerbose($"Loading {loadMethod.DeclaringType!.Name} Hooks...");
+            MLogging.LogVerbose($"Loading {loadMethod.DeclaringType?.Name} Hooks...");
             loadMethod.SimpleInvoke();
         }
     }
